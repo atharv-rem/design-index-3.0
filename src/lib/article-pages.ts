@@ -1,12 +1,19 @@
-// Data layer for the programmatic icon SEO pages:
-//   /alternatives/{slug}  (e.g. "Best Lucide Alternatives")
-//   /best/{slug}          (e.g. "Best Animated Icon Libraries")
+// Data layer for the programmatic SEO articles, for every category:
+//   /alternatives/{slug}  (e.g. "Best Lucide Alternatives", "Best Coolors Alternatives")
+//   /best/{slug}          (e.g. "Best Animated Icon Libraries", "Best Free Font Websites")
 //
-// Which pages exist, and which tools appear on each, comes from
-// src/data/icon_articles.json. Tool details are read (read-only) from the
-// `design_index` table at build time. Nothing here writes to Supabase.
+// Which pages exist, and which tools appear on each, comes from one plan per
+// category in src/data/articles/{category}.json. Tool details are read
+// (read-only) from the `design_index` table. Nothing here writes to Supabase.
 
-import articlesJson from "@/data/icon_articles.json";
+import iconPlan from "@/data/articles/icon.json";
+import fontPlan from "@/data/articles/font.json";
+import colourPlan from "@/data/articles/colour.json";
+import mockupPlan from "@/data/articles/mockup.json";
+import illustrationPlan from "@/data/articles/illustration.json";
+import uiPlan from "@/data/articles/ui.json";
+import inspirationPlan from "@/data/articles/design_inspiration.json";
+import toolPlan from "@/data/articles/tool.json";
 import { logWarn, timed } from "@/lib/logger";
 import { supabase } from "@/lib/supabase";
 
@@ -17,14 +24,287 @@ export const PAGE_YEAR = new Date().getFullYear();
 export const ARTICLE_AUTHOR = "Atharv Remeshan";
 export const ARTICLE_PUBLISHED = { iso: "2026-10-03", label: "03.10.2026" };
 
+/** Astro cache tag on every article page. */
+export const ARTICLES_CACHE_TAG = "articles";
+
 const MAX_TITLE_LENGTH = 59; // "under 60 chars"
 const META_MIN = 140;
 const META_MAX = 155;
 const MIN_ALTERNATIVES = 3;
+const MIN_ROUNDUP_TOOLS = 2;
 
-// --- Types ------------------------------------------------------------------
+// --- Categories -------------------------------------------------------------
 
-type ArticleTool = { primary_key: number; tool_name: string; slug: string };
+export type CategoryKey = "icon" | "font" | "colour" | "mockup" | "illustration" | "ui" | "design_inspiration" | "tool";
+
+type BestForRule = [RegExp, string];
+
+type CategoryConfig = {
+  key: CategoryKey;
+  /** `category` values in design_index that the "best free" list draws from. */
+  dbCategories: string[];
+  /** Breadcrumb label and path of the category page. */
+  label: string;
+  path: string;
+  /** Prefix of the article number in the header: "" gives "A03", "F" gives "FA03". */
+  codePrefix: string;
+  /** "an icon library" */
+  singularWithArticle: string;
+  singular: string;
+  plural: string;
+  /** Used in "choose the right {short} quickly". */
+  short: string;
+  /** "icon lists": headings read "Best icon lists" and "More icon lists". */
+  lists: string;
+  /** Heading of this category's section on /alternatives. */
+  alternativesHeading: string;
+  /** Finishes "People usually look for an alternative to X when they want …". */
+  reasonFree: string;
+  reasonPaid: string;
+  keywords: string;
+  bestFor: BestForRule[];
+};
+
+const CATEGORIES: CategoryConfig[] = [
+  {
+    key: "icon",
+    dbCategories: ["icon"],
+    label: "Icons",
+    path: "/icons",
+    codePrefix: "",
+    singularWithArticle: "an icon library",
+    singular: "icon library",
+    plural: "icon libraries",
+    short: "icons",
+    lists: "icon lists",
+    alternativesHeading: "Icon library alternatives",
+    reasonFree: "a different visual style or a larger catalogue",
+    reasonPaid: "different pricing or licensing",
+    keywords: "icon libraries, icon sets",
+    bestFor: [
+      [/animat|lottie/i, "Animated icons"],
+      [/\b3d\b|3d-|isometric/i, "3D icons"],
+      [/pixel/i, "Pixel art"],
+      [/hand[- ]?(crafted|drawn)|handcrafted/i, "Hand-crafted icons"],
+      [/emoji/i, "Emoji"],
+      [/logo/i, "Brand logos"],
+      [/figma/i, "Figma workflows"],
+      [/react/i, "React projects"],
+    ],
+  },
+  {
+    key: "font",
+    dbCategories: ["font"],
+    label: "Fonts",
+    path: "/fonts",
+    codePrefix: "F",
+    singularWithArticle: "a font site",
+    singular: "font site",
+    plural: "font sites",
+    short: "fonts",
+    lists: "font lists",
+    alternativesHeading: "Font site alternatives",
+    reasonFree: "a different selection of typefaces or clearer licensing",
+    reasonPaid: "lower prices, free fonts or different licensing",
+    keywords: "fonts, typefaces, font foundries",
+    bestFor: [
+      [/identif|browser extension/i, "Identifying fonts"],
+      [/pair/i, "Font pairing"],
+      [/self-host/i, "Self-hosting"],
+      [/experimental|weird|edgy/i, "Experimental type"],
+      [/variable/i, "Variable fonts"],
+      [/in progress|early access/i, "Fonts in progress"],
+      [/brand/i, "Branding"],
+    ],
+  },
+  {
+    key: "colour",
+    dbCategories: ["colour"],
+    label: "Colours",
+    path: "/colours",
+    codePrefix: "C",
+    singularWithArticle: "a color tool",
+    singular: "color tool",
+    plural: "color tools",
+    short: "colors",
+    lists: "color lists",
+    alternativesHeading: "Color tool alternatives",
+    reasonFree: "a different way to build palettes or more export options",
+    reasonPaid: "a free tool or different pricing",
+    keywords: "color palettes, color tools, gradients",
+    bestFor: [
+      [/\bAI\b|machine learning|\bML\b/, "AI palettes"],
+      [/contrast|accessib|a11y/i, "Accessible contrast"],
+      [/gradient/i, "Gradients"],
+      [/pattern|background|blob|svg shape/i, "Backgrounds"],
+      [/brand/i, "Brand colors"],
+      [/palette/i, "Color palettes"],
+    ],
+  },
+  {
+    key: "mockup",
+    dbCategories: ["mockup"],
+    label: "Mockups",
+    path: "/mockups",
+    codePrefix: "M",
+    singularWithArticle: "a mockup resource",
+    singular: "mockup resource",
+    plural: "mockup resources",
+    short: "mockups",
+    lists: "mockup lists",
+    alternativesHeading: "Mockup alternatives",
+    reasonFree: "a different style of mockup or a larger catalogue",
+    reasonPaid: "free mockups or different licensing",
+    keywords: "mockups, PSD mockups, mockup generators",
+    bestFor: [
+      [/\bAI\b/, "AI mockups"],
+      [/\b3d\b/i, "3D mockups"],
+      [/video|animat|motion|movies/i, "Video mockups"],
+      [/device|iphone|phone|laptop/i, "Device mockups"],
+      [/packag/i, "Packaging"],
+      [/apparel|t-shirt|clothing/i, "Apparel"],
+      [/print|stationery|poster/i, "Print"],
+      [/\bpsd\b|photoshop/i, "Photoshop files"],
+      [/browser|online|web-based/i, "Online editing"],
+    ],
+  },
+  {
+    key: "illustration",
+    dbCategories: ["illustration", "illustrations"],
+    label: "Illustrations",
+    path: "/illustrations",
+    codePrefix: "I",
+    singularWithArticle: "an illustration library",
+    singular: "illustration library",
+    plural: "illustration libraries",
+    short: "illustrations",
+    lists: "illustration lists",
+    alternativesHeading: "Illustration alternatives",
+    reasonFree: "a different illustration style or a larger catalogue",
+    reasonPaid: "free illustrations or different licensing",
+    keywords: "illustrations, illustration libraries, vector illustrations",
+    bestFor: [
+      [/\b3d\b/i, "3D"],
+      [/avatar/i, "Avatars"],
+      [/hand[- ]?drawn|doodle|sketch|brush/i, "Hand-drawn style"],
+      [/animat|lottie/i, "Animated"],
+      [/notion/i, "Notion style"],
+      [/character|people|human|folk/i, "Characters"],
+      [/customi[sz]/i, "Customisable"],
+    ],
+  },
+  {
+    key: "ui",
+    dbCategories: ["ui"],
+    label: "UI",
+    path: "/ui",
+    codePrefix: "U",
+    singularWithArticle: "a UI component library",
+    singular: "UI component library",
+    plural: "UI component libraries",
+    short: "components",
+    lists: "UI lists",
+    alternativesHeading: "UI library alternatives",
+    reasonFree: "a different visual style or components for a different stack",
+    reasonPaid: "free components or different licensing",
+    keywords: "UI components, component libraries, React components",
+    bestFor: [
+      [/animat|motion|transition/i, "Animation"],
+      [/shadcn/i, "shadcn/ui"],
+      [/tailwind/i, "Tailwind CSS"],
+      [/chart|data visuali/i, "Charts"],
+      [/\bAI\b|agent/, "AI interfaces"],
+      [/sound|audio/i, "Sound"],
+      [/react native|expo/i, "React Native"],
+      [/figma/i, "Figma workflows"],
+      [/react|next\.js/i, "React projects"],
+    ],
+  },
+  {
+    key: "design_inspiration",
+    dbCategories: ["design_inspiration"],
+    label: "Design Inspiration",
+    path: "/design-inspo",
+    codePrefix: "D",
+    singularWithArticle: "a design inspiration site",
+    singular: "design inspiration site",
+    plural: "design inspiration sites",
+    short: "inspiration",
+    lists: "inspiration lists",
+    alternativesHeading: "Design inspiration alternatives",
+    reasonFree: "a different mix of examples or a better way to save them",
+    reasonPaid: "a free gallery or different pricing",
+    keywords: "design inspiration, UI inspiration, web design galleries",
+    bestFor: [
+      [/mobile|\bapps?\b|\bios\b|app store/i, "Mobile apps"],
+      [/landing/i, "Landing pages"],
+      [/saas/i, "SaaS"],
+      [/portfolio/i, "Portfolios"],
+      [/brand|logo|identity/i, "Branding"],
+      [/e-?commerce|storefront/i, "E-commerce"],
+      [/animation|interaction|motion/i, "Interactions"],
+      [/dark/i, "Dark mode"],
+      [/\bsave\b|organi[sz]e|moodboard/i, "Saving references"],
+    ],
+  },
+  {
+    key: "tool",
+    dbCategories: ["tool"],
+    label: "Tools",
+    path: "/tools",
+    codePrefix: "T",
+    singularWithArticle: "a design tool",
+    singular: "design tool",
+    plural: "design tools",
+    short: "tools",
+    lists: "tool lists",
+    alternativesHeading: "Design tool alternatives",
+    reasonFree: "a different feature set or export options",
+    reasonPaid: "a free tool or different pricing",
+    keywords: "design tools, online design tools",
+    bestFor: [
+      [/gradient/i, "Gradients"],
+      [/ascii/i, "ASCII art"],
+      [/dither|halftone/i, "Dither effects"],
+      [/mockup/i, "Mockups"],
+      [/font|type/i, "Type"],
+    ],
+  },
+];
+
+const CATEGORY_BY_KEY = new Map(CATEGORIES.map((category) => [category.key, category]));
+
+/** What a page template needs to know about its category. */
+export type CategoryInfo = {
+  key: CategoryKey;
+  label: string;
+  path: string;
+  plural: string;
+  keywords: string;
+  /** "Best icon lists" */
+  roundupsHeading: string;
+  /** "More icon lists" */
+  moreHeading: string;
+  alternativesHeading: string;
+};
+
+const toCategoryInfo = (config: CategoryConfig): CategoryInfo => ({
+  key: config.key,
+  label: config.label,
+  path: config.path,
+  plural: config.plural,
+  keywords: config.keywords,
+  roundupsHeading: `Best ${config.lists}`,
+  moreHeading: `More ${config.lists}`,
+  alternativesHeading: config.alternativesHeading,
+});
+
+/** Categories in display order, for the /alternatives and /best index pages. */
+export const ARTICLE_CATEGORIES: CategoryInfo[] = CATEGORIES.map(toCategoryInfo);
+
+// --- Plan types -------------------------------------------------------------
+
+type PlanTool = { primary_key: number; tool_name: string; slug: string };
 
 type AlternativesArticle = {
   priority: number;
@@ -33,17 +313,49 @@ type AlternativesArticle = {
   target_tool: string;
   target_in_db: boolean;
   target_primary_key: number | null;
-  alternatives: ArticleTool[];
+  /** Verified facts. For a target in the table they follow its description; otherwise they are the intro. */
+  facts?: string[];
+  /** For a target that is not in the table: true when it is a paid product. */
+  target_paid?: boolean;
+  /** Slug of the most relevant roundup in the same category. */
+  roundup: string;
+  alternatives: PlanTool[];
 };
 
 type RoundupArticle = {
   slug: string;
   title: string;
+  /** Set for the "best free" list, which is built from the data, not from `tools`. */
   selection_rule: string | null;
-  tools: ArticleTool[];
+  /** Tools the selection rule leaves out (miscategorised or duplicate rows). */
+  exclude?: number[];
+  limit?: number;
+  pill: { label: string; icon: ArticleIcon };
+  tools: PlanTool[];
 };
 
-export type IconTool = {
+type CategoryPlan = {
+  category: string;
+  alternatives_articles: AlternativesArticle[];
+  roundup_articles: RoundupArticle[];
+};
+
+const PLANS = [
+  iconPlan,
+  fontPlan,
+  colourPlan,
+  mockupPlan,
+  illustrationPlan,
+  uiPlan,
+  inspirationPlan,
+  toolPlan,
+] as unknown as CategoryPlan[];
+
+const planFor = (key: CategoryKey) => PLANS.find((plan) => plan.category === key);
+
+// --- Page types -------------------------------------------------------------
+
+export type ArticleTool = {
   id: number;
   name: string;
   pricing: { free: boolean; paid: boolean };
@@ -51,6 +363,8 @@ export type IconTool = {
   description: string | null;
   ogImage: string | null;
   detailHref: string;
+  /** design_index category of the row. */
+  category: string;
   /** Path of "Best {name} alternatives", when that page exists. */
   alternativesPath: string | null;
   /** Articles this tool is part of, shown as pills under its card. */
@@ -69,7 +383,24 @@ export type ArticleIcon =
   | "download"
   | "logos"
   | "hand-drawn"
-  | "niche";
+  | "niche"
+  | "foundry"
+  | "discover"
+  | "palette"
+  | "ai"
+  | "gradient"
+  | "pattern"
+  | "generator"
+  | "device"
+  | "character"
+  | "avatar"
+  | "shapes"
+  | "blocks"
+  | "chart"
+  | "sound"
+  | "web"
+  | "portfolio"
+  | "bookmark";
 
 export type ArticleLink = { href: string; label: string; icon: ArticleIcon };
 
@@ -78,7 +409,8 @@ export type PageLink = { href: string; label: string };
 
 export type AlternativesPage = {
   kind: "alternatives";
-  /** Article number shown in the header, e.g. "A03". */
+  category: CategoryInfo;
+  /** Article number shown in the header, e.g. "A03" or "FA03". */
   code: string;
   slug: string;
   path: string;
@@ -86,9 +418,9 @@ export type AlternativesPage = {
   seoTitle: string;
   metaDescription: string;
   targetName: string;
-  targetTool: IconTool | null;
+  targetTool: ArticleTool | null;
   intro: string[];
-  alternatives: IconTool[];
+  alternatives: ArticleTool[];
   faqs: Faq[];
   related: PageLink[];
   roundup: PageLink;
@@ -96,7 +428,8 @@ export type AlternativesPage = {
 
 export type RoundupPage = {
   kind: "roundup";
-  /** Article number shown in the header, e.g. "B02". */
+  category: CategoryInfo;
+  /** Article number shown in the header, e.g. "B02" or "FB02". */
   code: string;
   slug: string;
   path: string;
@@ -104,11 +437,11 @@ export type RoundupPage = {
   seoTitle: string;
   metaDescription: string;
   intro: string[];
-  tools: IconTool[];
+  tools: ArticleTool[];
   related: PageLink[];
 };
 
-export type IconPages = {
+export type ArticlePages = {
   alternatives: AlternativesPage[];
   roundups: RoundupPage[];
   /** Tools left out of generated pages because the database has no copy for them. */
@@ -128,7 +461,7 @@ export type CompareRow = {
   alternativesHref: string | null;
 };
 
-export const buildCompareRows = (tools: IconTool[]): CompareRow[] =>
+export const buildCompareRows = (tools: ArticleTool[]): CompareRow[] =>
   tools.map((tool) => {
     let hostname: string | null = null;
     try {
@@ -153,84 +486,40 @@ export const buildCompareRows = (tools: IconTool[]): CompareRow[] =>
 
 // Display-only cleanup. Database rows are never modified.
 const NAME_MAP: Record<string, string> = {
+  // Icons
   "hero icons": "Heroicons",
   "Box icons": "Boxicons",
   "Google icons": "Google Material Icons",
   "Remix Icons": "Remix Icon",
   "Css gg": "css.gg",
   "Lord icon": "Lordicon",
+  // Fonts
+  "Google fonts": "Google Fonts",
+  Fonstsource: "Fontsource",
+  "best free fonts": "Best Free Fonts",
+  "type lol": "type.lol",
+  "klim type foundry": "Klim Type Foundry",
+  "Atipo foundry": "Atipo Foundry",
+  "Anrt nancy": "ANRT Nancy",
+  // Illustrations
+  UnDraw: "unDraw",
+  Opendoodles: "Open Doodles",
+  // Mockups
+  "Mockup zone": "Mockup Zone",
+  rotato: "Rotato",
+  // UI
+  "21st ui": "21st.dev",
+  "React bits": "React Bits",
+  "Coss ui": "coss ui",
+  "Coss UI": "coss ui",
+  // Design inspiration
+  "Land book": "Land-book",
 };
 
-// Tools that are logo or emoji collections, not general icon libraries. They
-// only appear on the pages where the JSON plan puts them on purpose.
-const MISCATEGORISED_IDS = new Set([122, 366, 132]);
-
-// Targets that are not in the table. Only facts that are verified (see the
-// page brief) or derived from other database rows may be used here.
-const STATIC_TARGETS: Record<string, { intro: string[]; reasonFree: boolean }> = {
-  "font-awesome-alternatives": {
-    intro: [
-      "Font Awesome holds about 91.3% share among icon libraries on the web (wmtips.com, 2026).",
-    ],
-    reasonFree: true,
-  },
-  "ionicons-alternatives": {
-    intro: [
-      "Ionicons holds about 3.2% share among icon libraries on the web (wmtips.com, 2026).",
-    ],
-    reasonFree: true,
-  },
-  "feather-icons-alternatives": {
-    intro: [
-      "Feather Icons is the open-source icon set that Lucide, which is listed on Design Index, was forked from.",
-    ],
-    reasonFree: true,
-  },
-};
-
-// Verified facts that can be added to a target's intro, by primary key.
-const VERIFIED_FACTS: Record<number, string> = {
-  117: "It ships six weights: Thin, Light, Regular, Bold, Fill and Duotone.",
-  282: "It ships outline and solid variants.",
-};
-
-// Most relevant roundup for a target tool; anything else falls back to the free list.
-const ROUNDUP_BY_TARGET: Record<number, string> = {
-  113: "best-animated-icon-libraries",
-  135: "best-animated-icon-libraries",
-  118: "best-animated-icon-libraries",
-  97: "best-3d-icon-packs",
-  134: "best-3d-icon-packs",
-  120: "best-premium-icon-sets",
-  115: "best-premium-icon-sets",
-  276: "best-premium-icon-sets",
-  104: "best-icon-download-sites",
-  133: "best-icon-download-sites",
-  121: "best-icon-download-sites",
-  122: "best-svg-logo-collections",
-  114: "best-open-source-icon-libraries",
-  124: "best-open-source-icon-libraries",
-  282: "best-open-source-icon-libraries",
-  99: "best-open-source-icon-libraries",
-  128: "best-open-source-icon-libraries",
-  108: "best-open-source-icon-libraries",
-  100: "best-open-source-icon-libraries",
-  103: "best-open-source-icon-libraries",
-};
-const DEFAULT_ROUNDUP = "best-free-icon-libraries";
-
-// Short pill label and icon for each roundup.
-const ROUNDUP_PILLS: Record<string, { label: string; icon: ArticleIcon }> = {
-  "best-free-icon-libraries": { label: "Free icon libraries", icon: "free" },
-  "best-open-source-icon-libraries": { label: "Open-source icons", icon: "open-source" },
-  "best-animated-icon-libraries": { label: "Animated icons", icon: "animated" },
-  "best-3d-icon-packs": { label: "3D icon packs", icon: "3d" },
-  "best-premium-icon-sets": { label: "Premium icon sets", icon: "premium" },
-  "best-icon-download-sites": { label: "Icon download sites", icon: "download" },
-  "best-svg-logo-collections": { label: "SVG logo collections", icon: "logos" },
-  "best-pixel-and-hand-drawn-icons": { label: "Pixel & hand-drawn", icon: "hand-drawn" },
-  "best-niche-icon-sets": { label: "Niche icon sets", icon: "niche" },
-};
+/** Names not in NAME_MAP: a lone "ui" word becomes "UI" and the first letter is capitalised. */
+const displayName = (dbName: string) =>
+  NAME_MAP[dbName] ??
+  dbName.replace(/\bui\b/g, "UI").replace(/^\p{Ll}/u, (letter) => letter.toUpperCase());
 
 // --- Small helpers ----------------------------------------------------------
 
@@ -254,29 +543,18 @@ const parsePricing = (value: string | null | undefined) => {
   return { free: parts.includes("free"), paid: parts.includes("paid") };
 };
 
-const BEST_FOR_RULES: [RegExp, string][] = [
-  [/animat|lottie/i, "Animated icons"],
-  [/\b3d\b|3d-|isometric/i, "3D icons"],
-  [/pixel/i, "Pixel art"],
-  [/hand[- ]?(crafted|drawn)|handcrafted/i, "Hand-crafted icons"],
-  [/emoji/i, "Emoji"],
-  [/logo/i, "Brand logos"],
-  [/figma/i, "Figma workflows"],
-  [/react/i, "React projects"],
-];
-
-const deriveBestFor = (text: string) => {
-  const matches = BEST_FOR_RULES.filter(([pattern]) => pattern.test(text)).map(([, label]) => label);
+const deriveBestFor = (rules: BestForRule[], text: string) => {
+  const matches = rules.filter(([pattern]) => pattern.test(text)).map(([, label]) => label);
   return matches.length ? matches.slice(0, 2).join(", ") : null;
 };
+
+/** "a" or "an", by the first letter: "an Adobe Color alternative", "a Coolors alternative". */
+const withArticle = (name: string) => `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
 
 const joinNames = (names: string[]) =>
   names.length <= 1
     ? names.join("")
     : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-
-const pluralise = (count: number, singular: string, plural = `${singular}s`) =>
-  `${count} ${count === 1 ? singular : plural}`;
 
 /** First candidate within [min, max]; otherwise the closest one, trimmed at a word boundary. */
 const fitLength = (candidates: string[], min: number, max: number) => {
@@ -293,13 +571,13 @@ const fitLength = (candidates: string[], min: number, max: number) => {
   return `${cut.slice(0, cut.lastIndexOf(" "))}…`;
 };
 
-const pricingSuffix = (tools: IconTool[]) => {
+const pricingSuffix = (tools: ArticleTool[]) => {
   const hasFree = tools.some((tool) => tool.pricing.free);
   const hasPaid = tools.some((tool) => tool.pricing.paid);
   return hasFree && hasPaid ? "Free & Paid" : hasPaid ? "Paid" : "Free";
 };
 
-const buildSeoTitle = (title: string, count: number, tools: IconTool[]) => {
+const buildSeoTitle = (title: string, count: number, tools: ArticleTool[]) => {
   // Long titles can carry a trailing parenthetical ("... (Health, Futuristic, ...)"); drop it as a last resort.
   const short = title.replace(/\s*\([^)]*\)\s*$/, "") || title;
 
@@ -317,9 +595,10 @@ const buildSeoTitle = (title: string, count: number, tools: IconTool[]) => {
 
 // --- Database loading -------------------------------------------------------
 
-type IconRow = {
+type ToolRow = {
   primary_key: number;
   tool_name: string | null;
+  category: string | null;
   pricing: string | null;
   website: string | null;
   description: string | null;
@@ -328,7 +607,12 @@ type IconRow = {
   seo_keywords: string[] | null;
 };
 
-const toIconTool = (row: IconRow): IconTool | null => {
+// A tool's "best for" uses its own category's rules, so a tool shown in another
+// category's article (a mockup app in a mockup list, say) still reads correctly.
+const configForRow = (category: string | null) =>
+  CATEGORIES.find((config) => config.dbCategories.includes(category ?? "")) ?? CATEGORY_BY_KEY.get("tool")!;
+
+const toArticleTool = (row: ToolRow): ArticleTool | null => {
   const dbName = clean(row.tool_name);
   const description = clean(row.description) ?? clean(row.extended_description);
 
@@ -341,60 +625,58 @@ const toIconTool = (row: IconRow): IconTool | null => {
 
   return {
     id: row.primary_key,
-    name: NAME_MAP[dbName] ?? dbName,
+    name: displayName(dbName),
     pricing: parsePricing(row.pricing),
     website: clean(row.website),
     description,
     ogImage: clean(row.og_image_link),
     detailHref: `/${row.primary_key}/${encodeURIComponent(dbName)}`,
+    category: row.category ?? "",
     alternativesPath: null,
     articles: [],
     openSource: /open.?source|\bMIT\b|\bCC0\b|open-licensed/i.test(searchable),
-    bestFor: deriveBestFor(searchable),
+    bestFor: deriveBestFor(configForRow(row.category).bestFor, searchable),
   };
 };
 
-let toolsPromise: Promise<{ tools: Map<number, IconTool>; skipped: { id: number; name: string }[] }> | undefined;
+type LoadedTools = { tools: Map<number, ArticleTool>; skipped: { id: number; name: string }[] };
 
-const loadIconTools = () => {
-  toolsPromise ??= (async () => {
-    const { data, error } = await timed("db", "the icon tools", () =>
-      supabase
-        .from("design_index")
-        .select(
-          "primary_key, tool_name, pricing, website, description, extended_description, og_image_link, seo_keywords",
-        )
-        .eq("category", "icon"),
-    );
+// Every category the plans use. Articles may list a tool from another category
+// (a mockup app filed under "tool", a chart library filed under "illustration").
+const ALL_DB_CATEGORIES = [...new Set(CATEGORIES.flatMap((config) => config.dbCategories))];
 
-    if (error) {
-      throw new Error(`Failed to load icon tools from Supabase: ${error.message}`);
+const loadTools = async (): Promise<LoadedTools> => {
+  const { data, error } = await timed("db", "the article tools", () =>
+    supabase
+      .from("design_index")
+      .select(
+        "primary_key, tool_name, category, pricing, website, description, extended_description, og_image_link, seo_keywords",
+      )
+      .in("category", ALL_DB_CATEGORIES),
+  );
+
+  if (error) {
+    throw new Error(`Failed to load article tools from Supabase: ${error.message}`);
+  }
+
+  const tools = new Map<number, ArticleTool>();
+  const skipped: { id: number; name: string }[] = [];
+
+  for (const row of (data ?? []) as ToolRow[]) {
+    const tool = toArticleTool(row);
+    if (tool) {
+      tools.set(tool.id, tool);
+    } else {
+      skipped.push({ id: row.primary_key, name: row.tool_name ?? `#${row.primary_key}` });
     }
+  }
 
-    const tools = new Map<number, IconTool>();
-    const skipped: { id: number; name: string }[] = [];
-
-    for (const row of (data ?? []) as IconRow[]) {
-      const tool = toIconTool(row);
-      if (tool) {
-        tools.set(tool.id, tool);
-      } else {
-        skipped.push({ id: row.primary_key, name: row.tool_name ?? `#${row.primary_key}` });
-      }
-    }
-
-    return { tools, skipped };
-  })().catch((error) => {
-    toolsPromise = undefined;
-    throw error;
-  });
-
-  return toolsPromise;
+  return { tools, skipped };
 };
 
 // --- Copy builders ----------------------------------------------------------
 
-const pricingPhrase = (tool: IconTool) =>
+const pricingPhrase = (tool: ArticleTool) =>
   tool.pricing.free && tool.pricing.paid
     ? "with free and paid options"
     : tool.pricing.paid
@@ -402,52 +684,54 @@ const pricingPhrase = (tool: IconTool) =>
       : "listed as free";
 
 const buildAlternativesIntro = (
+  config: CategoryConfig,
   article: AlternativesArticle,
-  target: IconTool | null,
+  target: ArticleTool | null,
   count: number,
-  reasonFree: boolean,
 ) => {
   const intro: string[] = [];
 
   if (target) {
     const description = stripEndPunctuation(target.description ?? "");
     intro.push(
-      `${article.target_tool} is an icon library on Design Index, ${pricingPhrase(target)}. Its listing describes it as “${description}”.`,
+      `${article.target_tool} is ${config.singularWithArticle} on Design Index, ${pricingPhrase(target)}. Its listing describes it as “${description}”.`,
     );
-    const fact = article.target_primary_key ? VERIFIED_FACTS[article.target_primary_key] : undefined;
-    if (fact) intro.push(fact);
-  } else {
-    intro.push(...(STATIC_TARGETS[article.slug]?.intro ?? []));
   }
+  intro.push(...(article.facts ?? []));
 
-  const paidTarget = target ? target.pricing.paid : !reasonFree;
+  const paidTarget = target ? target.pricing.paid : Boolean(article.target_paid);
+  const reason = paidTarget ? config.reasonPaid : config.reasonFree;
   intro.push(
-    paidTarget
-      ? `People usually look for an alternative to ${article.target_tool} when they want different pricing or licensing. Here are ${count} icon libraries from Design Index to compare.`
-      : `People usually look for an alternative to ${article.target_tool} when they want a different visual style or a larger catalogue. Here are ${count} icon libraries from Design Index to compare.`,
+    `People usually look for an alternative to ${article.target_tool} when they want ${reason}. Here are ${count} ${config.plural} from Design Index to compare.`,
   );
 
   return intro;
 };
 
-const buildAlternativesMeta = (article: AlternativesArticle, alternatives: IconTool[]) => {
+const buildAlternativesMeta = (config: CategoryConfig, article: AlternativesArticle, alternatives: ArticleTool[]) => {
   const target = article.target_tool;
+  const lookingFor = `Looking for ${withArticle(target)} alternative?`;
   const [a, b, c] = alternatives.map((tool) => tool.name);
   const n = alternatives.length;
 
   return fitLength(
     [
-      `Looking for a ${target} alternative? Compare ${a}, ${b} and ${c} on pricing, with links and what each is best for. ${n} options reviewed.`,
-      `Looking for a ${target} alternative? Compare ${n} icon libraries including ${a}, ${b} and ${c}, with pricing, links and what each one is best for.`,
-      `Looking for a ${target} alternative? See ${n} options like ${a}, ${b} and ${c}, with pricing and links to each icon library on Design Index.`,
-      `Compare the best ${target} alternatives on Design Index: ${a}, ${b}, ${c} and more, with pricing, descriptions and direct links to every icon library.`,
+      `${lookingFor} Compare ${a}, ${b} and ${c} on pricing, with links and what each is best for. ${n} options reviewed.`,
+      `${lookingFor} Compare ${n} ${config.plural} including ${a}, ${b} and ${c}, with pricing, links and what each one is best for.`,
+      `${lookingFor} See ${n} options like ${a}, ${b} and ${c}, with pricing and links to each ${config.singular} on Design Index.`,
+      `Compare the best ${target} alternatives on Design Index: ${a}, ${b}, ${c} and more, with pricing, descriptions and direct links to every ${config.singular}.`,
     ],
     META_MIN,
     META_MAX,
   );
 };
 
-const buildFaqs = (article: AlternativesArticle, target: IconTool | null, alternatives: IconTool[]): Faq[] => {
+const buildFaqs = (
+  config: CategoryConfig,
+  article: AlternativesArticle,
+  target: ArticleTool | null,
+  alternatives: ArticleTool[],
+): Faq[] => {
   const faqs: Faq[] = [];
   const name = article.target_tool;
 
@@ -456,7 +740,7 @@ const buildFaqs = (article: AlternativesArticle, target: IconTool | null, altern
       target.pricing.free && target.pricing.paid
         ? `${name} has both free and paid options on Design Index.`
         : target.pricing.paid
-          ? `Design Index lists ${name} as a paid icon library.`
+          ? `Design Index lists ${name} as a paid ${config.singular}.`
           : `Yes, Design Index lists ${name} as free.`;
     faqs.push({ question: `Is ${name} free?`, answer: price });
   } else {
@@ -486,19 +770,21 @@ const buildFaqs = (article: AlternativesArticle, target: IconTool | null, altern
   return faqs;
 };
 
-const buildRoundupIntro = (tools: IconTool[]) => {
+const buildRoundupIntro = (config: CategoryConfig, tools: ArticleTool[]) => {
   const free = tools.filter((tool) => tool.pricing.free).length;
   const paid = tools.filter((tool) => tool.pricing.paid).length;
-  const bits = [`${free} offer${free === 1 ? "s" : ""} a free option`];
+  // A zero count is left out: "12 offer paid plans", never "0 offer a free option and 12 offer paid plans".
+  const bits: string[] = [];
+  if (free) bits.push(`${free} offer${free === 1 ? "s" : ""} a free option`);
   if (paid) bits.push(`${paid} offer${paid === 1 ? "s" : ""} paid plans`);
 
   return [
-    `These ${tools.length} icon libraries are all listed on Design Index. ${bits.join(" and ")}.`,
+    `These ${tools.length} ${config.plural} are all listed on Design Index. ${bits.join(" and ")}.`,
     "Each entry links to the official site, and to a list of alternatives where we have one.",
   ];
 };
 
-const buildRoundupMeta = (title: string, tools: IconTool[]) => {
+const buildRoundupMeta = (config: CategoryConfig, title: string, tools: ArticleTool[]) => {
   const [a, b, c] = tools.map((tool) => tool.name);
   const n = tools.length;
   const examples = n >= 3 ? `${a}, ${b} and ${c}` : joinNames(tools.map((tool) => tool.name));
@@ -506,8 +792,8 @@ const buildRoundupMeta = (title: string, tools: IconTool[]) => {
   return fitLength(
     [
       `${title}: ${n} picks including ${examples}, with pricing, descriptions and links to each one. Browse the full list on Design Index.`,
-      `${title}. Compare ${n} icon libraries such as ${examples}, with pricing and direct links, curated on Design Index to help you choose faster.`,
-      `${title}: see ${n} options like ${examples}, with pricing and links. Curated by Design Index so you can compare and choose the right icons quickly.`,
+      `${title}. Compare ${n} ${config.plural} such as ${examples}, with pricing and direct links, curated on Design Index to help you choose faster.`,
+      `${title}: see ${n} options like ${examples}, with pricing and links. Curated by Design Index so you can compare and choose the right ${config.short} quickly.`,
     ],
     META_MIN,
     META_MAX,
@@ -516,24 +802,22 @@ const buildRoundupMeta = (title: string, tools: IconTool[]) => {
 
 // --- Page assembly ----------------------------------------------------------
 
-let pagesPromise: Promise<IconPages> | undefined;
+let pagesPromise: Promise<ArticlePages> | undefined;
 
 // The loaded data is reused for a few minutes, then re-read from Supabase, so a warm
 // serverless instance never serves stale data for long. A failed load is not remembered.
 const MEMO_TTL_MS = 5 * 60 * 1000;
 let loadedAt = 0;
 
-export const getIconPages = () => {
+export const getArticlePages = () => {
   if (pagesPromise && Date.now() - loadedAt > MEMO_TTL_MS) {
     pagesPromise = undefined;
-    toolsPromise = undefined;
   }
 
   if (!pagesPromise) {
     loadedAt = Date.now();
     pagesPromise = buildPages().catch((error) => {
       pagesPromise = undefined;
-      toolsPromise = undefined;
       throw error;
     });
   }
@@ -541,57 +825,66 @@ export const getIconPages = () => {
   return pagesPromise;
 };
 
-const buildPages = async (): Promise<IconPages> => {
-  const { tools, skipped } = await loadIconTools();
-  const alternativesArticles = articlesJson.alternatives_articles as AlternativesArticle[];
-  const roundupArticles = articlesJson.roundup_articles as RoundupArticle[];
+type ResolvedAlternatives = {
+  config: CategoryConfig;
+  article: AlternativesArticle;
+  target: ArticleTool | null;
+  alternatives: ArticleTool[];
+};
+
+const buildPages = async (): Promise<ArticlePages> => {
+  const { tools, skipped } = await loadTools();
 
   const skippedPages: string[] = [];
   const skippedToolIds = new Set(skipped.map((tool) => tool.id));
 
-  // First pass: resolve tools so related links only point at pages that exist.
-  const resolved = alternativesArticles.flatMap((article) => {
-    const alternatives = article.alternatives.flatMap((entry) => {
-      const tool = tools.get(entry.primary_key);
-      if (!tool && !skippedToolIds.has(entry.primary_key)) {
-        logWarn(
-          "iconArticles",
-          `${entry.tool_name} (tool ${entry.primary_key}) is mentioned in an article but is not in the database.`,
-          { primaryKey: entry.primary_key, toolName: entry.tool_name },
-        );
+  const resolveTool = (entry: PlanTool) => {
+    const tool = tools.get(entry.primary_key);
+    if (!tool && !skippedToolIds.has(entry.primary_key)) {
+      logWarn(
+        "articles",
+        `${entry.tool_name} (tool ${entry.primary_key}) is mentioned in an article but is not in the database.`,
+        { primaryKey: entry.primary_key, toolName: entry.tool_name },
+      );
+    }
+    return tool ? [tool] : [];
+  };
+
+  // First pass, every category: resolve tools so links only point at pages that exist.
+  const resolved: ResolvedAlternatives[] = CATEGORIES.flatMap((config) =>
+    (planFor(config.key)?.alternatives_articles ?? []).flatMap((article) => {
+      const alternatives = article.alternatives.flatMap(resolveTool);
+      const target = article.target_primary_key ? (tools.get(article.target_primary_key) ?? null) : null;
+
+      if (article.target_in_db && !target) {
+        skippedPages.push(`${article.slug} (target ${article.target_tool} missing or has no description)`);
+        return [];
       }
-      return tool ? [tool] : [];
-    });
 
-    const target = article.target_primary_key ? (tools.get(article.target_primary_key) ?? null) : null;
+      if (alternatives.length < MIN_ALTERNATIVES) {
+        skippedPages.push(`${article.slug} (only ${alternatives.length} alternatives resolved)`);
+        return [];
+      }
 
-    if (article.target_in_db && !target) {
-      skippedPages.push(`${article.slug} (target ${article.target_tool} missing or has no description)`);
-      return [];
-    }
-
-    if (alternatives.length < MIN_ALTERNATIVES) {
-      skippedPages.push(`${article.slug} (only ${alternatives.length} alternatives resolved)`);
-      return [];
-    }
-
-    return [{ article, target, alternatives }];
-  });
+      return [{ config, article, target, alternatives }];
+    }),
+  );
 
   // Every tool that has its own alternatives page links to it from cards and roundups.
-  for (const { article } of resolved) {
-    const tool = article.target_primary_key ? tools.get(article.target_primary_key) : undefined;
-    if (tool) tool.alternativesPath = `/alternatives/${article.slug}`;
+  for (const { article, target } of resolved) {
+    if (target) target.alternativesPath = `/alternatives/${article.slug}`;
   }
 
-  const roundupTitle = new Map(roundupArticles.map((article) => [article.slug, article.title]));
+  const roundupTitle = new Map(
+    PLANS.flatMap((plan) => plan.roundup_articles.map((article) => [article.slug, article.title] as const)),
+  );
 
-  const alternatives: AlternativesPage[] = resolved.map(({ article, target, alternatives: tools }) => {
-    const alternativeIds = new Set(tools.map((tool) => tool.id));
+  const alternatives: AlternativesPage[] = resolved.map(({ config, article, target, alternatives: list }) => {
+    const alternativeIds = new Set(list.map((tool) => tool.id));
 
-    // Siblings that share the most alternatives are the most relevant to link to.
+    // Siblings in the same category that share the most alternatives are the most relevant to link to.
     const related = resolved
-      .filter(({ article: other }) => other.slug !== article.slug)
+      .filter(({ config: other, article: otherArticle }) => other.key === config.key && otherArticle.slug !== article.slug)
       .map(({ article: other, alternatives: otherTools }) => ({
         slug: other.slug,
         label: `${other.target_tool} alternatives`,
@@ -604,75 +897,90 @@ const buildPages = async (): Promise<IconPages> => {
       .slice(0, 4)
       .map(({ slug, label }) => ({ href: `/alternatives/${slug}`, label }));
 
-    const roundupSlug =
-      (article.target_primary_key && ROUNDUP_BY_TARGET[article.target_primary_key]) || DEFAULT_ROUNDUP;
-    const reasonFree = STATIC_TARGETS[article.slug]?.reasonFree ?? true;
-
     return {
       kind: "alternatives",
-      code: `A${String(article.priority).padStart(2, "0")}`,
+      category: toCategoryInfo(config),
+      code: `${config.codePrefix}A${String(article.priority).padStart(2, "0")}`,
       slug: article.slug,
       path: `/alternatives/${article.slug}`,
       title: article.title,
-      seoTitle: buildSeoTitle(article.title, tools.length, tools),
-      metaDescription: buildAlternativesMeta(article, tools),
+      seoTitle: buildSeoTitle(article.title, list.length, list),
+      metaDescription: buildAlternativesMeta(config, article, list),
       targetName: article.target_tool,
       targetTool: target,
-      intro: buildAlternativesIntro(article, target, tools.length, reasonFree),
-      alternatives: tools,
-      faqs: buildFaqs(article, target, tools),
+      intro: buildAlternativesIntro(config, article, target, list.length),
+      alternatives: list,
+      faqs: buildFaqs(config, article, target, list),
       related,
-      roundup: { href: `/best/${roundupSlug}`, label: roundupTitle.get(roundupSlug) ?? "Best icon libraries" },
+      roundup: {
+        href: `/best/${article.roundup}`,
+        label: roundupTitle.get(article.roundup) ?? `Best ${config.plural}`,
+      },
     };
   });
 
-  // Roundups. "Best free" is built from the data, not the JSON.
-  const popularityOrder = new Map(resolved.map(({ article }, index) => [article.target_primary_key, index]));
-
+  // Roundups. The "best free" list of each category is built from the data, not the plan.
   const roundups: RoundupPage[] = [];
+  const pills = new Map<string, RoundupArticle["pill"]>();
 
-  for (const article of roundupArticles) {
-    let list: IconTool[];
+  for (const config of CATEGORIES) {
+    const plan = planFor(config.key);
+    if (!plan) continue;
 
-    if (article.selection_rule) {
-      list = [...tools.values()]
-        .filter((tool) => tool.pricing.free && !MISCATEGORISED_IDS.has(tool.id))
-        .sort((a, b) => {
-          const aRank = popularityOrder.get(a.id) ?? Number.MAX_SAFE_INTEGER;
-          const bRank = popularityOrder.get(b.id) ?? Number.MAX_SAFE_INTEGER;
-          return aRank - bRank || Number(a.pricing.paid) - Number(b.pricing.paid) || a.id - b.id;
-        });
-    } else {
-      list = article.tools.flatMap((entry) => {
-        const tool = tools.get(entry.primary_key);
-        return tool ? [tool] : [];
+    const popularityOrder = new Map(
+      resolved
+        .filter((entry) => entry.config.key === config.key)
+        .map(({ article }, index) => [article.target_primary_key, index]),
+    );
+
+    const categoryRoundups: RoundupPage[] = [];
+
+    plan.roundup_articles.forEach((article, index) => {
+      let list: ArticleTool[];
+
+      if (article.selection_rule) {
+        const exclude = new Set(article.exclude ?? []);
+        list = [...tools.values()]
+          .filter((tool) => config.dbCategories.includes(tool.category) && tool.pricing.free && !exclude.has(tool.id))
+          .sort((a, b) => {
+            const aRank = popularityOrder.get(a.id) ?? Number.MAX_SAFE_INTEGER;
+            const bRank = popularityOrder.get(b.id) ?? Number.MAX_SAFE_INTEGER;
+            return aRank - bRank || Number(a.pricing.paid) - Number(b.pricing.paid) || a.id - b.id;
+          });
+        if (article.limit) list = list.slice(0, article.limit);
+      } else {
+        list = article.tools.flatMap(resolveTool);
+      }
+
+      if (list.length < MIN_ROUNDUP_TOOLS) {
+        skippedPages.push(`${article.slug} (only ${list.length} tools resolved)`);
+        return;
+      }
+
+      pills.set(article.slug, article.pill);
+      categoryRoundups.push({
+        kind: "roundup",
+        category: toCategoryInfo(config),
+        code: `${config.codePrefix}B${String(index + 1).padStart(2, "0")}`,
+        slug: article.slug,
+        path: `/best/${article.slug}`,
+        title: article.title,
+        seoTitle: buildSeoTitle(article.title, list.length, list),
+        metaDescription: buildRoundupMeta(config, article.title, list),
+        intro: buildRoundupIntro(config, list),
+        tools: list,
+        related: [],
       });
-    }
-
-    if (list.length < 2) {
-      skippedPages.push(`${article.slug} (only ${list.length} tools resolved)`);
-      continue;
-    }
-
-    roundups.push({
-      kind: "roundup",
-      code: `B${String(roundupArticles.indexOf(article) + 1).padStart(2, "0")}`,
-      slug: article.slug,
-      path: `/best/${article.slug}`,
-      title: article.title,
-      seoTitle: buildSeoTitle(article.title, list.length, list),
-      metaDescription: buildRoundupMeta(article.title, list),
-      intro: buildRoundupIntro(list),
-      tools: list,
-      related: [],
     });
-  }
 
-  for (const page of roundups) {
-    page.related = roundups
-      .filter((other) => other.slug !== page.slug)
-      .slice(0, 4)
-      .map((other) => ({ href: other.path, label: other.title }));
+    for (const page of categoryRoundups) {
+      page.related = categoryRoundups
+        .filter((other) => other.slug !== page.slug)
+        .slice(0, 4)
+        .map((other) => ({ href: other.path, label: other.title }));
+    }
+
+    roundups.push(...categoryRoundups);
   }
 
   // Article links per tool: its own alternatives page first, then every roundup it is part of.
@@ -683,7 +991,7 @@ const buildPages = async (): Promise<IconPages> => {
   }
 
   for (const page of roundups) {
-    const pill = ROUNDUP_PILLS[page.slug];
+    const pill = pills.get(page.slug);
     if (!pill) continue;
 
     for (const tool of page.tools) {
@@ -692,11 +1000,11 @@ const buildPages = async (): Promise<IconPages> => {
   }
 
   if (skippedPages.length) {
-    logWarn("iconArticles", `These article pages were skipped: ${skippedPages.join("; ")}.`, { skippedPages });
+    logWarn("articles", `These article pages were skipped: ${skippedPages.join("; ")}.`, { skippedPages });
   }
   if (skipped.length) {
     logWarn(
-      "iconArticles",
+      "articles",
       `These tools were left out because they have no article text yet: ${skipped
         .map((tool) => `${tool.name} (tool ${tool.id})`)
         .join(", ")}.`,
@@ -707,16 +1015,18 @@ const buildPages = async (): Promise<IconPages> => {
   return { alternatives, roundups, skippedTools: skipped, skippedPages };
 };
 
-/** Sync lookup from the JSON plan, for places that cannot await the database (tool pages, sitemap). */
+/** Sync lookup from the plans, for places that cannot await the database (tool pages, sitemap). */
 export const ALTERNATIVES_SLUG_BY_TOOL_ID: ReadonlyMap<number, string> = new Map(
-  (articlesJson.alternatives_articles as AlternativesArticle[]).flatMap((article) =>
-    article.target_primary_key ? [[article.target_primary_key, article.slug] as const] : [],
+  PLANS.flatMap((plan) =>
+    plan.alternatives_articles.flatMap((article) =>
+      article.target_primary_key ? [[article.target_primary_key, article.slug] as const] : [],
+    ),
   ),
 );
 
 export const ALL_PAGE_PATHS: string[] = [
   "/alternatives",
   "/best",
-  ...(articlesJson.alternatives_articles as AlternativesArticle[]).map((article) => `/alternatives/${article.slug}`),
-  ...(articlesJson.roundup_articles as RoundupArticle[]).map((article) => `/best/${article.slug}`),
+  ...PLANS.flatMap((plan) => plan.alternatives_articles.map((article) => `/alternatives/${article.slug}`)),
+  ...PLANS.flatMap((plan) => plan.roundup_articles.map((article) => `/best/${article.slug}`)),
 ];

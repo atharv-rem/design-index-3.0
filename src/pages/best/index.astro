@@ -1,27 +1,33 @@
 ---
 import HomescreenLayout from "@/layouts/homescreen.astro";
 import ArticleIndexSection from "@/components/article-index-section.astro";
-import { PAGE_YEAR, SITE_URL, getIconPages, jsonLd } from "@/lib/icon-pages";
+import { ARTICLES_CACHE_TAG, ARTICLE_CATEGORIES, PAGE_YEAR, SITE_URL, getArticlePages, jsonLd } from "@/lib/article-pages";
 
 export const prerender = false;
 
-const { roundups } = await getIconPages();
+const { roundups } = await getArticlePages();
 
 if (Astro.cache.enabled) {
-  Astro.cache.set({ maxAge: 3600, swr: 86400, tags: ["icon-articles"] });
+  Astro.cache.set({ maxAge: 3600, swr: 86400, tags: [ARTICLES_CACHE_TAG] });
 }
 
-const roundupItems = roundups.map((page) => ({
-  href: page.path,
-  title: page.title,
-  description: `${page.tools.length} icon libraries, including ${page.tools.slice(0, 3).map((tool) => tool.name).join(", ")}`,
-}));
+// One section per category, in the order of the site's categories. Empty ones are left out.
+const sections = ARTICLE_CATEGORIES.map((category) => ({
+  heading: category.roundupsHeading,
+  items: roundups
+    .filter((page) => page.category.key === category.key)
+    .map((page) => ({
+      href: page.path,
+      title: page.title,
+      description: `${page.tools.length} ${category.plural}, including ${page.tools.slice(0, 3).map((tool) => tool.name).join(", ")}`,
+    })),
+})).filter((section) => section.items.length > 0);
 ---
 
 <HomescreenLayout
-  title={`Best Icon Libraries (${PAGE_YEAR}): ${roundups.length} Curated Lists`}
-  description={`The best icon libraries by type: free, open-source, animated, 3D, premium, pixel art and niche. ${roundups.length} curated lists with pricing and links to every library.`}
-  keywords="best icon libraries, free icon libraries, animated icon libraries, 3D icon packs, open source icons"
+  title={`Best Design Resources (${PAGE_YEAR}): ${roundups.length} Curated Lists`}
+  description={`The best icons, fonts, color tools, mockups, illustrations, UI libraries and inspiration sites, in ${roundups.length} curated lists with pricing and links to every one.`}
+  keywords="best icon libraries, best free fonts, best color palette generators, best mockup sites, best free illustrations, best UI component libraries, design inspiration"
   backgroundVariant="slate"
 >
   <script type="application/ld+json" set:html={jsonLd({
@@ -31,13 +37,12 @@ const roundupItems = roundups.map((page) => ({
         "@type": "BreadcrumbList",
         "itemListElement": [
           { "@type": "ListItem", "position": 1, "name": "Design Index", "item": SITE_URL },
-          { "@type": "ListItem", "position": 2, "name": "Icons", "item": `${SITE_URL}/icons` },
-          { "@type": "ListItem", "position": 3, "name": "Best icon lists", "item": `${SITE_URL}/best` },
+          { "@type": "ListItem", "position": 2, "name": "Best design resources", "item": `${SITE_URL}/best` },
         ],
       },
       {
         "@type": "ItemList",
-        "name": "Best icon lists",
+        "name": "Best design resources",
         "numberOfItems": roundups.length,
         "itemListElement": roundups.map((page, index) => ({
           "@type": "ListItem",
@@ -51,9 +56,9 @@ const roundupItems = roundups.map((page) => ({
 
   <main class="mt-[12px] px-[20px] pb-20">
     <div class="w-full">
-      <h1 class="font-google font-medium text-4xl leading-none theme-text-primary md:text-[40px] tracking-[0.05rem]">Best icon libraries</h1>
-      <p class="mt-3 font-rethink text-[15px] leading-[18px] theme-text-muted md:text-base font-medium">Curated lists of the best icon libraries by type, from free and open-source to animated, 3D and premium sets, each with pricing and a link to the official site.</p>
-      <ArticleIndexSection heading="Best icon lists" items={roundupItems} />
+      <h1 class="font-google font-medium text-4xl leading-none theme-text-primary md:text-[40px] tracking-[0.05rem]">Best design resources</h1>
+      <p class="mt-3 font-rethink text-[15px] leading-[18px] theme-text-muted md:text-base font-medium">Curated lists of the best design resources by type, from free fonts and icon libraries to mockup generators, illustration packs and UI kits, each with pricing and a link to the official site.</p>
+      {sections.map((section) => <ArticleIndexSection heading={section.heading} items={section.items} />)}
     </div>
   </main>
 </HomescreenLayout>

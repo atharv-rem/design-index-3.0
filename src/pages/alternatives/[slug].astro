@@ -2,40 +2,41 @@
 import { SquareText } from "lucide-react";
 import HomescreenLayout from "@/layouts/homescreen.astro";
 import { logError, note } from "@/lib/logger";
-import IconToolCard from "@/components/icon-tool-card.astro";
+import ArticleToolCard from "@/components/article-tool-card.astro";
 import ArticleHeader from "@/components/article-header.astro";
 import ArticleCompareTable from "@/components/article-compare-table";
 import ArticleFaq from "@/components/article-faq";
 import {
+  ARTICLES_CACHE_TAG,
   ARTICLE_AUTHOR,
   ARTICLE_PUBLISHED,
   SITE_URL,
   buildCompareRows,
-  getIconPages,
+  getArticlePages,
   jsonLd,
-} from "@/lib/icon-pages";
+} from "@/lib/article-pages";
 
 export const prerender = false;
 
 let pages;
 
 try {
-  pages = await getIconPages();
+  pages = await getArticlePages();
 } catch (error) {
-  logError("Could not load the icon articles.", error, { iconArticles: { slug: Astro.params.slug } });
+  logError("Could not load the articles.", error, { articles: { slug: Astro.params.slug } });
   return new Response(null, { status: 502, statusText: "Bad Gateway" });
 }
 
 const page = pages.alternatives.find((item) => item.slug === Astro.params.slug);
 
 if (!page) {
-  Astro.locals.log.set({ iconArticles: { slug: Astro.params.slug, found: false } });
+  Astro.locals.log.set({ articles: { slug: Astro.params.slug, found: false } });
   note(`There is no article called "${Astro.params.slug}".`);
   return new Response(null, { status: 404, statusText: "Not Found" });
 }
 
 if (Astro.cache.enabled) {
-  Astro.cache.set({ maxAge: 3600, swr: 86400, tags: ["icon-articles"] });
+  Astro.cache.set({ maxAge: 3600, swr: 86400, tags: [ARTICLES_CACHE_TAG] });
 }
 
 const rows = buildCompareRows(page.alternatives);
@@ -46,7 +47,7 @@ const pageUrl = `${SITE_URL}${page.path}`;
 <HomescreenLayout
   title={page.seoTitle}
   description={page.metaDescription}
-  keywords={`${page.targetName} alternatives, ${page.targetName} alternative, icon libraries, icon sets`}
+  keywords={`${page.targetName} alternatives, ${page.targetName} alternative, ${page.category.keywords}`}
   backgroundVariant="slate"
 >
   <script type="application/ld+json" set:html={jsonLd({
@@ -56,7 +57,7 @@ const pageUrl = `${SITE_URL}${page.path}`;
         "@type": "BreadcrumbList",
         "itemListElement": [
           { "@type": "ListItem", "position": 1, "name": "Design Index", "item": SITE_URL },
-          { "@type": "ListItem", "position": 2, "name": "Icons", "item": `${SITE_URL}/icons` },
+          { "@type": "ListItem", "position": 2, "name": page.category.label, "item": `${SITE_URL}${page.category.path}` },
           { "@type": "ListItem", "position": 3, "name": "Alternatives", "item": `${SITE_URL}/alternatives` },
           { "@type": "ListItem", "position": 4, "name": page.title, "item": pageUrl },
         ],
@@ -103,7 +104,7 @@ const pageUrl = `${SITE_URL}${page.path}`;
         <ol class="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-2">
           {page.alternatives.map((tool, index) => (
             <li class="flex">
-              <IconToolCard tool={tool} priority={index < 2} currentPath={page.path} />
+              <ArticleToolCard tool={tool} priority={index < 2} currentPath={page.path} />
             </li>
           ))}
         </ol>

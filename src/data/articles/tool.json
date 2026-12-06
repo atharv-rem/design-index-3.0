@@ -1,0 +1,11 @@
+{
+  "category": "tool",
+  "source": { "supabase_project_id": "gxkoonjudbvbgaupfgyg", "table": "public.design_index", "filter": "category = 'tool'", "row_count": 22 },
+  "alternatives_articles": [],
+  "roundup_articles": [
+    { "slug": "best-free-online-design-tools", "title": "Best Free Online Design Tools", "selection_rule": "filter: category and pricing contains 'free'", "pill": { "label": "Free design tools", "icon": "free" },
+      "tools": [] },
+    { "slug": "best-ascii-and-dither-tools", "title": "Best ASCII Art and Dither Tools", "selection_rule": null, "pill": { "label": "ASCII & dither", "icon": "niche" },
+      "tools": [ { "primary_key": 247, "tool_name": "asc11", "slug": "asc11" }, { "primary_key": 277, "tool_name": "asciinator", "slug": "asciinator" }, { "primary_key": 404, "tool_name": "Ascii rest", "slug": "ascii-rest" }, { "primary_key": 320, "tool_name": "Ditther", "slug": "ditther" } ] }
+  ]
+}
