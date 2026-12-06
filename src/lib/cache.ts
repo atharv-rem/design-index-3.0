@@ -27,7 +27,7 @@ export const describeCacheKey = (key: string): string => {
   if (key === "design-index:tools:recent") return "the recently added tools";
   if (key.startsWith(CATEGORY_KEY_PREFIX)) return `the ${key.slice(CATEGORY_KEY_PREFIX.length)} category list`;
   if (key.startsWith("design-index:sponsors:")) return "the sponsor list";
-  if (key === "design-index:databuddy:stats") return "the visitor stats";
+  if (key === "design-index:vercel:stats") return "the visitor stats";
   return key;
 };
 

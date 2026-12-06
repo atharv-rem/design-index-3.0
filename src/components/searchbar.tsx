@@ -61,7 +61,7 @@ export default function SearchBar({ sponsors: allSponsors = [] }: { sponsors?: S
   } = useSearchStore();
 
   useEffect(() => {
-    const cacheKey = "databuddy_stats_session_cache";
+    const cacheKey = "vercel_stats_session_cache";
     if (typeof window !== "undefined") {
       try {
         const cached = sessionStorage.getItem(cacheKey);
@@ -336,7 +336,7 @@ export default function SearchBar({ sponsors: allSponsors = [] }: { sponsors?: S
         <MousePointerClick size={15} className="shrink-0" aria-hidden="true" />
         {stats && (
           <span>
-            {stats.pageviews.toLocaleString()} views <span className="hidden sm:inline">this month</span>
+            {stats.pageviews.toLocaleString()} views <span className="hidden sm:inline">in the last 30 days</span>
           </span>
         )}
       </div>
