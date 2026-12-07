@@ -7,7 +7,7 @@ import {
   toolCacheKey,
 } from "@/lib/cache";
 import { logError, logWarn, note } from "@/lib/logger";
-import { RECENT_TOOLS_TAG, categoryTag, purgePageTags, toolTag } from "@/lib/page-cache";
+import { ARTICLES_CACHE_TAG, RECENT_TOOLS_TAG, categoryTag, purgePageTags, toolTag } from "@/lib/page-cache";
 import { RECENT_TOOLS_CACHE_KEY } from "@/lib/recent-tools";
 
 export const prerender = false;
@@ -71,6 +71,10 @@ const getStale = ({ type, record, old_record }: WebhookPayload) => {
     // The homepage "recently added" list is built from the same card fields.
     keys.add(RECENT_TOOLS_CACHE_KEY);
     tags.add(RECENT_TOOLS_TAG);
+
+    // The /alternatives and /best articles show tool names and descriptions, and stay cached
+    // for days, so a card change has to clear them too.
+    tags.add(ARTICLES_CACHE_TAG);
 
     for (const row of [record, old_record]) {
       if (row?.category) {

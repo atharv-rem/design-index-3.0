@@ -70,7 +70,7 @@ export default defineConfig({
     service: passthroughImageService(),
   },
   routeRules: {
-    '/[id]/[slug]': { maxAge: 60 * 60 * 24, swr: 60 * 60 }, 
+    '/[id]/[slug]': { maxAge: 60 * 60 * 24 * 3, swr: 60 * 60 * 24 * 30 },
   },
   fonts: [{
     provider: fontProviders.local(),

@@ -36,7 +36,7 @@ if (!page) {
 }
 
 if (Astro.cache.enabled) {
-  Astro.cache.set({ maxAge: 3600, swr: 86400, tags: [ARTICLES_CACHE_TAG] });
+  Astro.cache.set({ maxAge: 60 * 60 * 24 * 3, swr: 60 * 60 * 24 * 30, tags: [ARTICLES_CACHE_TAG] });
 }
 
 const rows = buildCompareRows(page.alternatives);

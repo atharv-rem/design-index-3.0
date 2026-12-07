@@ -25,8 +25,8 @@ export const PAGE_YEAR = new Date().getFullYear();
 export const ARTICLE_AUTHOR = "Atharv Remeshan";
 export const ARTICLE_PUBLISHED = { iso: "2026-10-03", label: "03.10.2026" };
 
-/** Astro cache tag on every article page. */
-export const ARTICLES_CACHE_TAG = "articles";
+/** Astro cache tag on every article page (lives in page-cache so the webhook needn't load this file). */
+export { ARTICLES_CACHE_TAG } from "@/lib/page-cache";
 
 const MAX_TITLE_LENGTH = 59; // "under 60 chars"
 const META_MIN = 140;

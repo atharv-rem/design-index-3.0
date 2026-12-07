@@ -8,7 +8,7 @@ export const prerender = false;
 const { roundups } = await getArticlePages();
 
 if (Astro.cache.enabled) {
-  Astro.cache.set({ maxAge: 3600, swr: 86400, tags: [ARTICLES_CACHE_TAG] });
+  Astro.cache.set({ maxAge: 60 * 60 * 24 * 3, swr: 60 * 60 * 24 * 30, tags: [ARTICLES_CACHE_TAG] });
 }
 
 // One section per category, in the order of the site's categories. Empty ones are left out.

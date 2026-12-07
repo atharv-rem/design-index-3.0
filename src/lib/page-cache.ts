@@ -9,7 +9,8 @@ import { logError, logSet, note } from "@/lib/logger";
  * served for a long time while it revalidates in the background; `maxAge` only bounds changes
  * nothing purges (a sponsor's date window opening or closing).
  */
-export const PAGE_CACHE = { maxAge: 60 * 60 * 24, swr: 60 * 60 * 24 * 30 };
+// 3 days: every expiry re-renders the page once per CDN region, which is most of the Active CPU.
+export const PAGE_CACHE = { maxAge: 60 * 60 * 24 * 3, swr: 60 * 60 * 24 * 30 };
 
 /** On every page built from tool rows, so one purge clears them all. */
 export const TOOL_DATA_TAG = "tool-data";
@@ -19,6 +20,9 @@ export const toolTag = (id: number) => `tool-${id}`;
 
 /** The category list page, plus the detail pages of that category (they embed suggestions). */
 export const categoryTag = (category: string) => `category-${category}`;
+
+/** Every /alternatives and /best article page. */
+export const ARTICLES_CACHE_TAG = "articles";
 
 /** Pages showing the "recently added" list (the homepage). */
 export const RECENT_TOOLS_TAG = "recent-tools";
