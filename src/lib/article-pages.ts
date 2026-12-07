@@ -333,6 +333,12 @@ const toCategoryInfo = (config: CategoryConfig): CategoryInfo => ({
 /** Categories in display order, for the /alternatives and /best index pages. */
 export const ARTICLE_CATEGORIES: CategoryInfo[] = CATEGORIES.map(toCategoryInfo);
 
+/** The category page a `design_index` category value belongs to ("illustrations" → Illustrations). */
+export const categoryInfoForDb = (category: string | undefined): CategoryInfo | null => {
+  const config = CATEGORIES.find((item) => item.dbCategories.includes(category ?? ""));
+  return config ? toCategoryInfo(config) : null;
+};
+
 // --- Plan types -------------------------------------------------------------
 
 type PlanTool = { primary_key: number; tool_name: string; slug: string };
@@ -1065,6 +1071,41 @@ const buildPages = async (): Promise<ArticlePages> => {
   }
 
   return { alternatives, roundups, skippedTools: skipped, skippedPages };
+};
+
+export type ToolArticles = {
+  /** "Best {name} Alternatives", when that page exists. */
+  alternativesPage: PageLink | null;
+  /** Every list and alternatives article the tool appears on. */
+  featuredIn: PageLink[];
+  openSource: boolean;
+  bestFor: string | null;
+};
+
+const NO_TOOL_ARTICLES: ToolArticles = { alternativesPage: null, featuredIn: [], openSource: false, bestFor: null };
+
+/** The articles that mention a tool, for its detail page. Only pages that actually render are returned. */
+export const getToolArticles = async (id: number): Promise<ToolArticles> => {
+  const { alternatives, roundups } = await getArticlePages();
+
+  const own = alternatives.find((page) => page.targetTool?.id === id);
+  const listing = [...roundups, ...alternatives].flatMap((page) =>
+    (page.kind === "roundup" ? page.tools : page.alternatives).some((tool) => tool.id === id) ? [page] : [],
+  );
+  const tool =
+    own?.targetTool ??
+    listing
+      .flatMap((page) => (page.kind === "roundup" ? page.tools : page.alternatives))
+      .find((item) => item.id === id);
+
+  if (!own && !listing.length) return NO_TOOL_ARTICLES;
+
+  return {
+    alternativesPage: own ? { href: own.path, label: own.title } : null,
+    featuredIn: listing.map((page) => ({ href: page.path, label: page.title })),
+    openSource: tool?.openSource ?? false,
+    bestFor: tool?.bestFor ?? null,
+  };
 };
 
 /** Sync lookup from the plans, for places that cannot await the database (tool pages, sitemap). */

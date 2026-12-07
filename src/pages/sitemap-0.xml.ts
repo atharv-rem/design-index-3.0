@@ -62,9 +62,9 @@ export const GET: APIRoute = async ({ locals }) => {
       dynamicUrls = tools
         .map((tool) => {
           const id = tool.primary_key ?? 0;
-          const name = tool.tool_name
-            ? encodeURIComponent(tool.tool_name.trim())
-            : "";
+          // Untrimmed, exactly as the tool page and internal links build it: a trimmed name
+          // would not match the page's canonical check and every crawl would hit a 301.
+          const name = tool.tool_name?.trim() ? encodeURIComponent(tool.tool_name) : "";
           if (!name) return "";
           return `  <url><loc>https://designindex.xyz/${id}/${name}</loc></url>\n`;
         })

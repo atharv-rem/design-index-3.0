@@ -1,6 +1,6 @@
 import { defineMiddleware } from "astro:middleware";
 import type { APIContext, MiddlewareNext } from "astro";
-import { detectAIBot, negotiateFormat, markdownResponse, injectMarkdownAlternateLink, parseAcceptHeader } from "@dualmark/core";
+import { detectAIBot, markdownResponse, negotiateFormat, withMarkdownLink } from "@/lib/agents";
 import { waitUntil } from "@vercel/functions";
 import { createRequestLogger, initLogger, toLoggerConfig, type RequestLogger } from "evlog";
 import config from "../evlog.config";
@@ -29,6 +29,9 @@ const waitUntilSafe = (promise: Promise<unknown>) => {
 
 // Assets that never need an event. Vite and the CDN serve these before middleware in practice,
 // so this is only a safety net: they are still handled normally, just not logged.
+// Marks the middleware's own fetch of a page's HTML when it builds the `.md` copy.
+const MARKDOWN_BYPASS = "x-markdown-bypass";
+
 const STATIC_ASSET =
   /^\/_astro\/|^\/_image(?:\/|$)|\.(?:ico|png|jpe?g|gif|webp|avif|svg|css|m?js|map|woff2?|ttf|otf)$/i;
 
@@ -318,7 +321,7 @@ async function handleRequest(context: APIContext, next: MiddlewareNext, log: Req
   }
 
   // Prevent infinite loops if this is an internal fetch call to get HTML
-  if (context.request.headers.get("x-dualmark-bypass") === "true") {
+  if (context.request.headers.get(MARKDOWN_BYPASS) === "true") {
     note("Internal request made to build the markdown copy of a page.");
     return next();
   }
@@ -326,34 +329,32 @@ async function handleRequest(context: APIContext, next: MiddlewareNext, log: Req
   const userAgent = context.request.headers.get("user-agent") ?? "";
   const acceptHeader = context.request.headers.get("accept") ?? "";
 
-  // 1. Strict 406 check: if Accept excludes both HTML and Markdown and isn't "*/*"
-  if (acceptHeader && !acceptHeader.includes("*/*")) {
-    const prefs = parseAcceptHeader(acceptHeader);
-    const hasHtml = prefs.some(p => p.type === "text" && p.subtype === "html" || p.type === "application" && p.subtype === "xhtml+xml");
-    const hasMarkdown = prefs.some(p => p.type === "text" && p.subtype === "markdown");
-    if (!hasHtml && !hasMarkdown && prefs.length > 0) {
-      logWarn("request", "Refused the request: it only accepts file types this site does not serve.", {
-        acceptHeader,
-      });
-      return new Response("Not Acceptable", { status: 406, headers: { "Content-Type": "text/plain" } });
-    }
+  // 1. Strict 406 check: the Accept header rules out both HTML and markdown (e.g. only image/png).
+  // Only pages are checked: API routes (JSON) and files such as /sitemap-0.xml or /llms.txt answer
+  // in their own type whatever the client says.
+  const preferredFormat = negotiateFormat(acceptHeader);
+  const isPage = !pathname.startsWith("/api/") && !/\.(?!md$)[a-z0-9]+$/i.test(pathname);
+  if (preferredFormat === null && isPage) {
+    logWarn("request", "Refused the request: it only accepts file types this site does not serve.", {
+      acceptHeader,
+    });
+    return new Response("Not Acceptable", { status: 406, headers: { "Content-Type": "text/plain" } });
   }
 
   // 2. Determine if the client wants markdown (either via UA bot detection or Accept negotiation)
-  const botInfo = detectAIBot(userAgent);
-  const preferredFormat = negotiateFormat(acceptHeader);
-  const wantsMarkdown = botInfo.isBot || preferredFormat === "markdown";
+  const bot = detectAIBot(userAgent);
+  const wantsMarkdown = bot !== null || preferredFormat === "markdown";
 
   // Only recorded when out of the ordinary, so a normal visit stays quiet.
-  if (botInfo.isBot) {
-    log.set({ visitor: `AI crawler (${botInfo.name ?? "unknown"})` });
+  if (bot) {
+    log.set({ visitor: `AI crawler (${bot})` });
   }
 
   if (wantsMarkdown) {
     log.set({ replyFormat: "markdown" });
     note(
-      botInfo.isBot
-        ? `Recognised the ${botInfo.name ?? "AI"} crawler, so the page is sent as markdown.`
+      bot
+        ? `Recognised the ${bot} crawler, so the page is sent as markdown.`
         : "The request asked for markdown, so the page is sent as markdown.",
     );
   }
@@ -368,7 +369,7 @@ async function handleRequest(context: APIContext, next: MiddlewareNext, log: Req
 
     const targetUrl = new URL(targetPath, context.url);
     const htmlResponse = await fetch(targetUrl, {
-      headers: { "x-dualmark-bypass": "true" }
+      headers: { [MARKDOWN_BYPASS]: "true" }
     });
 
     note(
@@ -382,10 +383,7 @@ async function handleRequest(context: APIContext, next: MiddlewareNext, log: Req
       const markdown = htmlToMarkdown(html);
       // A `.md` URL only ever holds markdown, so the CDN can keep it: crawlers reading the
       // copies otherwise start a function (plus the self-fetch above) on every request.
-      return markdownResponse(markdown, {
-        noindex: true,
-        cacheControl: "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400",
-      });
+      return markdownResponse(markdown, "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400");
     }
   }
 
@@ -401,13 +399,12 @@ async function handleRequest(context: APIContext, next: MiddlewareNext, log: Req
 
     const html = await response.text();
     const markdown = htmlToMarkdown(html);
-    return markdownResponse(markdown, { noindex: true });
+    return markdownResponse(markdown);
   }
 
-  // Otherwise, inject Link header pointing to the markdown twin
-  if (contentType.toLowerCase().includes("text/html")) {
-    const mdPath = pathname === "/" ? "/index.md" : (pathname.endsWith("/") ? pathname.slice(0, -1) : pathname) + ".md";
-    return injectMarkdownAlternateLink(response, pathname, mdPath);
+  // Otherwise, add a Link header pointing to the markdown copy (not on a failed `.md` URL itself)
+  if (contentType.toLowerCase().includes("text/html") && !pathname.endsWith(".md")) {
+    return withMarkdownLink(response, pathname);
   }
 
   return response;

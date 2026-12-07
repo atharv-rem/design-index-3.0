@@ -8,6 +8,7 @@ import shareDarkIcon from "@/assets/share_dark.svg";
 import ToolImage from "@/components/tool-image";
 import { Badge } from "@/components/ui/badge";
 import { BrowserMockupCard } from "@/components/mockups/browser-mockup-card";
+import type { ToolPageContent } from "@/lib/tool-page-content";
 
 export type SuggestedItem = {
   href: string;
@@ -24,9 +25,14 @@ interface Props {
   pricing?: string;
   sponsored?: boolean;
   suggested: SuggestedItem[];
+  content?: ToolPageContent;
 }
 
-const { name, description, websiteUrl, pricing = "", sponsored = false, suggested } = Astro.props;
+const { name, description, websiteUrl, pricing = "", sponsored = false, suggested, content } = Astro.props;
+
+const sectionHeading = "theme-text-soft font-google text-[11px] uppercase font-bold tracking-[0.02rem]";
+const bodyText = "theme-text-muted font-(family-name:--font-inter-stack) font-medium text-[15px] leading-6";
+const pill = "inline-flex items-center rounded-[12px] px-3 py-1.5 font-google text-[14px] font-semibold theme-text-primary ring-1 ring-black/10 hover:underline dark:ring-white/15";
 ---
 
   <main class="box-border p-4 lg:h-screen">
@@ -177,6 +183,67 @@ const { name, description, websiteUrl, pricing = "", sponsored = false, suggeste
               }
             </div>
           </div>
+
+          {content && (
+            <div class="mt-10 flex flex-col gap-8">
+              <section aria-labelledby="about-heading">
+                <h2 id="about-heading" class={sectionHeading}>About {name}</h2>
+                <div class={`mt-3 space-y-3 ${bodyText}`}>
+                  {content.about.map((paragraph) => <p>{paragraph}</p>)}
+                </div>
+
+                <dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 font-google text-[14px]">
+                  {content.facts.map((fact) => (
+                    <>
+                      <dt class="theme-text-soft font-semibold">{fact.label}</dt>
+                      <dd class="theme-text-primary font-medium">
+                        {fact.href ? <a href={fact.href} class="underline underline-offset-4">{fact.value}</a> : fact.value}
+                      </dd>
+                    </>
+                  ))}
+                </dl>
+              </section>
+
+              {content.checklist && (
+                <section aria-labelledby="checklist-heading">
+                  <h2 id="checklist-heading" class={sectionHeading}>What to check before using it</h2>
+                  <p class={`mt-3 ${bodyText}`}>{content.checklist}</p>
+                </section>
+              )}
+
+              {(content.similarIntro || content.alternativesPage || content.featuredIn.length > 0 || content.categoryLink) && (
+                <section aria-labelledby="related-heading">
+                  <h2 id="related-heading" class={sectionHeading}>Alternatives and related lists</h2>
+                  {content.similarIntro && <p class={`mt-3 ${bodyText}`}>{content.similarIntro}</p>}
+                  <ul class="mt-3 flex flex-wrap gap-2">
+                    {content.alternativesPage && (
+                      <li><a href={content.alternativesPage.href} class={pill}>{content.alternativesPage.label}</a></li>
+                    )}
+                    {content.featuredIn.map((link) => (
+                      <li><a href={link.href} class={pill}>{link.label}</a></li>
+                    ))}
+                    {content.categoryLink && (
+                      <li><a href={content.categoryLink.href} class={pill}>{content.categoryLink.label}</a></li>
+                    )}
+                  </ul>
+                </section>
+              )}
+
+              {content.faqs.length > 0 && (
+                <section aria-labelledby="faq-heading">
+                  <h2 id="faq-heading" class={sectionHeading}>Frequently asked questions</h2>
+                  <div class="mt-3 flex flex-col gap-4">
+                    {content.faqs.map((faq) => (
+                      <div>
+                        <h3 class="font-google text-[16px] font-semibold theme-text-primary">{faq.question}</h3>
+                        <p class={`mt-1 ${bodyText}`}>{faq.answer}</p>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
         </div>
       </aside>
 

@@ -2,6 +2,17 @@
 User-agent: *
 Content-Signal: ai-train=no, search=yes, ai-input=no
 Allow: /
+Allow: /SKILL.md
 Disallow: /api/
+# Markdown copies of every page (announced in each page's Link header). They are
+# noindex, so crawling them only spends crawl budget. AI crawlers already get
+# markdown at the normal URL.
+Disallow: /*.md$
+# Old sponsor URLs that only redirect to the home page.
+Disallow: /sponsors/
+# Copies of existing pages that differ only by query string.
+Disallow: /*?success=
+Disallow: /*?utm_
+Disallow: /*&utm_
 
 Sitemap: https://designindex.xyz/sitemap-index.xml
