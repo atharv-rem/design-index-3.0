@@ -380,7 +380,12 @@ async function handleRequest(context: APIContext, next: MiddlewareNext, log: Req
     if (htmlResponse.ok) {
       const html = await htmlResponse.text();
       const markdown = htmlToMarkdown(html);
-      return markdownResponse(markdown, { noindex: true });
+      // A `.md` URL only ever holds markdown, so the CDN can keep it: crawlers reading the
+      // copies otherwise start a function (plus the self-fetch above) on every request.
+      return markdownResponse(markdown, {
+        noindex: true,
+        cacheControl: "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400",
+      });
     }
   }
 

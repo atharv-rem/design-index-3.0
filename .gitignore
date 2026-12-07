@@ -27,3 +27,10 @@ pnpm-debug.log*
 # documentation
 AGENTS.md
 
+
+# Secrets
+recovery-codes.txt
+
+# Locally installed agent skills
+.agents/
+skills-lock.json

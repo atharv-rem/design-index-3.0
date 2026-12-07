@@ -14,6 +14,7 @@ import illustrationPlan from "@/data/articles/illustration.json";
 import uiPlan from "@/data/articles/ui.json";
 import inspirationPlan from "@/data/articles/design_inspiration.json";
 import toolPlan from "@/data/articles/tool.json";
+import skillPlan from "@/data/articles/skill.json";
 import { logWarn, timed } from "@/lib/logger";
 import { supabase } from "@/lib/supabase";
 
@@ -35,7 +36,7 @@ const MIN_ROUNDUP_TOOLS = 2;
 
 // --- Categories -------------------------------------------------------------
 
-export type CategoryKey = "icon" | "font" | "colour" | "mockup" | "illustration" | "ui" | "design_inspiration" | "tool";
+export type CategoryKey = "icon" | "font" | "colour" | "mockup" | "illustration" | "ui" | "design_inspiration" | "tool" | "skill";
 
 type BestForRule = [RegExp, string];
 
@@ -270,6 +271,36 @@ const CATEGORIES: CategoryConfig[] = [
       [/font|type/i, "Type"],
     ],
   },
+  {
+    key: "skill",
+    dbCategories: ["skill"],
+    label: "Skills",
+    path: "/skills",
+    codePrefix: "S",
+    singularWithArticle: "an agent skill",
+    singular: "agent skill",
+    plural: "agent skills",
+    short: "skills",
+    lists: "skill lists",
+    alternativesHeading: "Agent skill alternatives",
+    reasonFree: "a different visual style, or a skill that covers more of their design work",
+    reasonPaid: "a free skill or different licensing",
+    keywords: "agent skills, Claude skills, AI design skills, SKILL.md, coding agent skills",
+    bestFor: [
+      [/isometric/i, "Isometric figures"],
+      [/technical (drawing|illustration|figure)|engineering|diagram/i, "Technical figures"],
+      [/logo|wordmark/i, "Logos"],
+      [/\bfont|typeface|typograph|type scale/i, "Typography"],
+      [/\bicons?\b/i, "Icons"],
+      [/dither/i, "Dither effects"],
+      [/animat|video/i, "Animation"],
+      [/review|stress test|every state/i, "Design review"],
+      [/layout|alignment/i, "Layout"],
+      [/accessib/i, "Accessibility"],
+      [/label|error message|copy/i, "UX writing"],
+      [/polish|interface quality|design references/i, "UI polish"],
+    ],
+  },
 ];
 
 const CATEGORY_BY_KEY = new Map(CATEGORIES.map((category) => [category.key, category]));
@@ -349,6 +380,7 @@ const PLANS = [
   uiPlan,
   inspirationPlan,
   toolPlan,
+  skillPlan,
 ] as unknown as CategoryPlan[];
 
 const planFor = (key: CategoryKey) => PLANS.find((plan) => plan.category === key);
@@ -514,6 +546,25 @@ const NAME_MAP: Record<string, string> = {
   "Coss UI": "coss ui",
   // Design inspiration
   "Land book": "Land-book",
+  // Skills: kept lowercase, as their authors write them (displayName would capitalise them).
+  ...Object.fromEntries(
+    [
+      "make-logo",
+      "make-font",
+      "draw-icons",
+      "dithercn",
+      "state-machine",
+      "break",
+      "variant",
+      "better-ui",
+      "better-typography",
+      "better-layout",
+      "better-writing",
+      "interface-review",
+      "fun-isometric",
+      "iso-glow",
+    ].map((name) => [name, name]),
+  ),
 };
 
 /** Names not in NAME_MAP: a lone "ui" word becomes "UI" and the first letter is capitalised. */
@@ -548,8 +599,9 @@ const deriveBestFor = (rules: BestForRule[], text: string) => {
   return matches.length ? matches.slice(0, 2).join(", ") : null;
 };
 
-/** "a" or "an", by the first letter: "an Adobe Color alternative", "a Coolors alternative". */
-const withArticle = (name: string) => `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
+/** "a" or "an", by the first sound: "an Adobe Color alternative", "a Coolors alternative", "a UI Skills alternative". */
+const withArticle = (name: string) =>
+  `${/^[aeiou]/i.test(name) && !/^(u[A-Z]|UI\b|uni|use)/.test(name) ? "an" : "a"} ${name}`;
 
 const joinNames = (names: string[]) =>
   names.length <= 1
@@ -561,7 +613,7 @@ const fitLength = (candidates: string[], min: number, max: number) => {
   const fitting = candidates.find((text) => text.length >= min && text.length <= max);
   if (fitting) return fitting;
 
-  const closest = [...candidates].sort(
+  const closest = candidates.toSorted(
     (a, b) => Math.abs(a.length - (min + max) / 2) - Math.abs(b.length - (min + max) / 2),
   )[0];
 

@@ -243,7 +243,7 @@ export const getRequestStats = (totalMs: number) => {
   let from = 0;
   let to = -1;
 
-  for (const [start, end] of [...scope.busy].sort((a, b) => a[0] - b[0])) {
+  for (const [start, end] of scope.busy.toSorted((a, b) => a[0] - b[0])) {
     if (to < 0 || start > to) {
       busyMs += to < 0 ? 0 : to - from;
       from = start;

@@ -36,6 +36,7 @@ export default defineConfig({
               { title: "Illustrations", href: "https://designindex.xyz/illustrations", description: "Illustration packs and generators" },
               { title: "UI Components", href: "https://designindex.xyz/ui", description: "UI kits and component libraries" },
               { title: "Design Inspiration", href: "https://designindex.xyz/design-inspo", description: "Galleries and inspiration sources" },
+              { title: "Skills", href: "https://designindex.xyz/skills", description: "AI agent skills for design work" },
             ],
           },
           {

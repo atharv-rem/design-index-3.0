@@ -18,7 +18,6 @@ import {
 } from "@/components/ui/command";
 import { Drawer, DrawerPopup } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { searchTools } from "@/lib/search";
 import type { SponsorCard } from "@/lib/sponsors";
 import { withUtm } from "@/lib/utm";
 import type { ToolResult } from "@/zustand_store/useSearchStore";
@@ -36,6 +35,9 @@ type SearchGroup = {
   items: SearchItem[];
 };
 
+// Loaded on first search, so the NLP model stays out of the server bundle and its cold starts.
+const loadSearch = () => import("@/lib/search");
+
 const DEBOUNCE_MS = 400;
 const MAX_ITEMS_PER_GROUP = 20;
 
@@ -50,6 +52,7 @@ const browseGroup: SearchGroup = {
     { value: "icons", label: "Icons", href: "/icons" },
     { value: "fonts", label: "Fonts", href: "/fonts" },
     { value: "design-inspo", label: "Design Inspiration", href: "/design-inspo" },
+    { value: "skills", label: "Skills", href: "/skills" },
   ],
 };
 
@@ -121,6 +124,8 @@ function SearchPanel({ showHints = false }: { showHints?: boolean }) {
 
     const timer = setTimeout(async () => {
       try {
+        const { searchTools } = await loadSearch();
+        if (controller.signal.aborted) return;
         const data = await searchTools(trimmed, controller.signal);
         setResults(data);
         setFailed(false);

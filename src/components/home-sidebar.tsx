@@ -35,6 +35,7 @@ const linkGroups = [
       { label: "Icons", href: "/icons" },
       { label: "Fonts", href: "/fonts" },
       { label: "Design Inspiration", href: "/design-inspo" },
+      { label: "Skills", href: "/skills" },
       { label: "Tools", href: "/tools" },
     ],
   },

@@ -156,7 +156,7 @@ export function HomeAlerts() {
 					onClick={dismiss}
 					data-cuelume-close
 					data-cuelume-emphasis="subtle"
-					className="absolute top-3 right-3 md:top-4 md:right-4 text-muted-foreground hover:text-foreground"
+					className="absolute top-2 right-2 md:top-3 md:right-3 rounded-md p-1 text-muted-foreground hover:text-foreground"
 				>
 					<X className="size-4" />
 				</button>

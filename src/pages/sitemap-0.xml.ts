@@ -15,6 +15,7 @@ const staticPages = [
   "/icons",
   "/illustrations",
   "/mockups",
+  "/skills",
   "/submit-tool",
   "/terms",
   "/tools",

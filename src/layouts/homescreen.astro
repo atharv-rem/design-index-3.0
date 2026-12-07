@@ -75,12 +75,15 @@ const ogImage = new URL(customOgImage || pageOgImage, canonicalUrl).href;
 <html lang="en" data-font-scope={isHome ? 'home' : 'app'}>
     <head>
         <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width" />
         <!-- Tool images are plain (non-CORS) requests, so no crossorigin attribute. -->
         <link rel="preconnect" href={IMAGE_CDN_ORIGIN} />
         <Font cssVariable="--font-gatuzo-local" preload={isHome ? [{ style: "normal", weight: "400" }] : undefined} />
         <Font cssVariable="--font-google-sans" />
         <Font cssVariable="--font-inter" />
-        <Analytics />
+        <!-- Only head-safe elements here: <Analytics /> renders a custom element, which
+             would end <head> early and push the SEO tags below it into <body>. It lives
+             at the end of <body>. -->
         <script
           src="https://cdn.databuddy.cc/databuddy.js"
           data-client-id="CzkF34Qr773cOXFFoHjzM"
@@ -89,7 +92,6 @@ const ogImage = new URL(customOgImage || pageOgImage, canonicalUrl).href;
           async
         ></script>
         <link rel="icon" href={faviconIco} sizes="any" />
-        <meta name="viewport" content="width=device-width" />
         <meta name="generator" content={Astro.generator} />
         <SEO
             title={title}
@@ -229,12 +231,18 @@ const ogImage = new URL(customOgImage || pageOgImage, canonicalUrl).href;
                 {
                   "@type": "SiteNavigationElement",
                   "position": 8,
+                  "name": "Skills",
+                  "url": "https://designindex.xyz/skills"
+                },
+                {
+                  "@type": "SiteNavigationElement",
+                  "position": 9,
                   "name": "Tools",
                   "url": "https://designindex.xyz/tools"
                 },
                 {
                   "@type": "SiteNavigationElement",
-                  "position": 9,
+                  "position": 10,
                   "name": "About",
                   "url": "https://designindex.xyz/about"
                 }
@@ -304,5 +312,6 @@ const ogImage = new URL(customOgImage || pageOgImage, canonicalUrl).href;
             }
           })();
         </script>
+        <Analytics />
     </body>
 </html>
