@@ -73,6 +73,16 @@ export const checkSpam = async (input: SpamInput, context: ActionAPIContext): Pr
   }
 };
 
+export const BLOCKED_EMAIL_DOMAINS: readonly string[] = [
+  'thereisnomoat.fyi', // off-topic tool submissions (Dec 2026)
+];
+
+/** True when the email's domain (or a parent domain) is blocked. Case-insensitive. */
+export const isBlockedEmail = (email: string): boolean => {
+  const domain = (email.trim().toLowerCase().split('@').pop() ?? '').replace(/\.+$/, '');
+  return BLOCKED_EMAIL_DOMAINS.some((b) => domain === b || domain.endsWith(`.${b}`));
+};
+
 const HTML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
 /** Makes user input safe to put inside the notification email's HTML. */

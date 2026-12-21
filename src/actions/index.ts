@@ -2,7 +2,7 @@ import { defineAction } from 'astro:actions';
 import { z } from 'astro/zod';
 import type { RequestLogger } from 'evlog';
 import { note } from '@/lib/logger';
-import { checkSpam, escapeHtml, httpUrl, spamFields } from '@/lib/spam-guard';
+import { checkSpam, escapeHtml, httpUrl, isBlockedEmail, spamFields } from '@/lib/spam-guard';
 
 // Records the failure on the request's wide event before throwing (Astro turns the throw
 // into an INTERNAL_SERVER_ERROR result, so the middleware never sees the cause).
@@ -111,6 +111,13 @@ export const server = {
       const log = context.locals.log;
       await checkSpam(input, context);
       const { toolName, toolUrl, category, email, reason } = input;
+
+      // Spam senders see the normal success screen, but nothing is emailed.
+      if (isBlockedEmail(email)) {
+        note("A tool suggestion came from a blocked email domain, so it was dropped without emailing the admin.");
+        log.set({ spam: 'blocked email domain', form: { name: 'tool suggestion' } });
+        return { success: true };
+      }
 
       note(`Someone suggested a tool: ${toolName}.`);
       log.set({ form: { name: 'tool suggestion', toolName, toolUrl, category, reasonLength: reason.length } });
