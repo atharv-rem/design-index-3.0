@@ -75,11 +75,30 @@ export const checkSpam = async (input: SpamInput, context: ActionAPIContext): Pr
 
 export const BLOCKED_EMAIL_DOMAINS: readonly string[] = [
   'thereisnomoat.fyi', // off-topic tool submissions (Dec 2026)
+  'grokbot.com',
+  '546899.xyz',
+  'cue.im',
+  'agentmail.to',
+  'agent.qq.com',
+  'freeaigenerator.ai',
+  'fantasybyte.cn',
+  'nanobanana3ai.cloud',
+  'nanobanana3.cloud',
+  'nb3image.com',
+  'nananobanana3.com',
+  'image2ai.cloud',
 ];
 
-/** True when the email's domain (or a parent domain) is blocked. Case-insensitive. */
+/** Single senders on shared domains (outlook.com etc.), which can't be blocked as a whole. Lowercase. */
+export const BLOCKED_EMAIL_ADDRESSES: readonly string[] = [
+  'kikikingman2@outlook.com',
+];
+
+/** True when the email's domain (or a parent domain) or its exact address is blocked. Case-insensitive. */
 export const isBlockedEmail = (email: string): boolean => {
-  const domain = (email.trim().toLowerCase().split('@').pop() ?? '').replace(/\.+$/, '');
+  const address = email.trim().toLowerCase();
+  if (BLOCKED_EMAIL_ADDRESSES.includes(address)) return true;
+  const domain = (address.split('@').pop() ?? '').replace(/\.+$/, '');
   return BLOCKED_EMAIL_DOMAINS.some((b) => domain === b || domain.endsWith(`.${b}`));
 };
 
