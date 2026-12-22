@@ -92,6 +92,7 @@ export const BLOCKED_EMAIL_DOMAINS: readonly string[] = [
 /** Single senders on shared domains (outlook.com etc.), which can't be blocked as a whole. Lowercase. */
 export const BLOCKED_EMAIL_ADDRESSES: readonly string[] = [
   'kikikingman2@outlook.com',
+  'superarden@claw.163.com',
 ];
 
 /** True when the email's domain (or a parent domain) or its exact address is blocked. Case-insensitive. */
