@@ -4,22 +4,39 @@
 // part of) are separate links and not nested anchors.
 import {
   ArrowRightLeft,
+  AudioLines,
+  Blend,
+  Bookmark,
   Box,
+  Briefcase,
+  ChartLine,
+  CircleUserRound,
   Clapperboard,
   Code,
   Compass,
   Crown,
   Download,
   Gift,
+  Globe,
+  Grid3x3,
+  Hexagon,
+  LayoutTemplate,
+  Palette,
   PencilLine,
+  Search,
   Shapes,
+  Smartphone,
+  Sparkles,
+  Type,
+  Users,
+  WandSparkles,
 } from "lucide-react";
 import { getOptimizedImageUrl } from "@/lib/images";
 import ToolImage from "@/components/tool-image";
-import type { ArticleIcon, IconTool } from "@/lib/icon-pages";
+import type { ArticleIcon, ArticleTool } from "@/lib/article-pages";
 
 interface Props {
-  tool: IconTool;
+  tool: ArticleTool;
   priority?: boolean;
   /** Path of the page showing this card, so a pill never links to itself. */
   currentPath?: string;
@@ -38,6 +55,23 @@ const icons: Record<ArticleIcon, typeof Box> = {
   logos: Shapes,
   "hand-drawn": PencilLine,
   niche: Compass,
+  foundry: Type,
+  discover: Search,
+  palette: Palette,
+  ai: Sparkles,
+  gradient: Blend,
+  pattern: Grid3x3,
+  generator: WandSparkles,
+  device: Smartphone,
+  character: Users,
+  avatar: CircleUserRound,
+  shapes: Hexagon,
+  blocks: LayoutTemplate,
+  chart: ChartLine,
+  sound: AudioLines,
+  web: Globe,
+  portfolio: Briefcase,
+  bookmark: Bookmark,
 };
 
 const MAX_PILLS = 3;

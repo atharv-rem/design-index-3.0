@@ -6,7 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { CompareRow } from "@/lib/icon-pages";
+import type { CompareRow } from "@/lib/article-pages";
 
 type ArticleCompareTableProps = {
   rows: CompareRow[];

@@ -119,7 +119,7 @@ export default function ToolsGrid({ category, initialTools, sponsors: allSponsor
             className={filterItemClassName}
           >
             {filter.label}
-            <span className="tabular-nums opacity-60">{counts[filter.value]}</span>
+            <span className="tabular-nums">{counts[filter.value]}</span>
           </RadioPrimitive.Root>
         ))}
       </RadioGroupPrimitive>
@@ -174,7 +174,7 @@ export default function ToolsGrid({ category, initialTools, sponsors: allSponsor
                   />
                 </div>
                 <div className="flex flex-1 flex-col gap-1 p-3 sm:gap-1.5 sm:p-4">
-                  <h3 className="font-google text-[14px] font-semibold leading-snug sm:text-[17px] theme-text-primary">{item.name}</h3>
+                  <h2 className="font-google text-[14px] font-semibold leading-snug sm:text-[17px] theme-text-primary">{item.name}</h2>
                   <p className="line-clamp-2 font-google text-xs font-medium leading-4 sm:text-sm sm:leading-5 theme-text-soft">{item.description}</p>
                 </div>
               </a>

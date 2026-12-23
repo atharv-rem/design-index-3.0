@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { supabase } from "@/lib/supabase";
-import { getIconPages } from "@/lib/icon-pages";
+import { getArticlePages } from "@/lib/article-pages";
 import { logError, logWarn, note, timed } from "@/lib/logger";
 
 export const prerender = false;
@@ -15,6 +15,7 @@ const staticPages = [
   "/icons",
   "/illustrations",
   "/mockups",
+  "/skills",
   "/submit-tool",
   "/terms",
   "/tools",
@@ -24,12 +25,12 @@ const staticPages = [
 ];
 
 // Only pages that actually render; pages skipped at build time would 404.
-const getIconPagePaths = async (): Promise<string[]> => {
+const getArticlePagePaths = async (): Promise<string[]> => {
   try {
-    const { alternatives, roundups } = await getIconPages();
+    const { alternatives, roundups } = await getArticlePages();
     return [...alternatives, ...roundups].map((page) => page.path);
   } catch (err) {
-    logWarn("sitemap", "Could not load the icon article pages, so the sitemap leaves them out.", {
+    logWarn("sitemap", "Could not load the article pages, so the sitemap leaves them out.", {
       error: err instanceof Error ? err.message : String(err),
     });
     return [];
@@ -61,9 +62,9 @@ export const GET: APIRoute = async ({ locals }) => {
       dynamicUrls = tools
         .map((tool) => {
           const id = tool.primary_key ?? 0;
-          const name = tool.tool_name
-            ? encodeURIComponent(tool.tool_name.trim())
-            : "";
+          // Untrimmed, exactly as the tool page and internal links build it: a trimmed name
+          // would not match the page's canonical check and every crawl would hit a 301.
+          const name = tool.tool_name?.trim() ? encodeURIComponent(tool.tool_name) : "";
           if (!name) return "";
           return `  <url><loc>https://designindex.xyz/${id}/${name}</loc></url>\n`;
         })
@@ -71,7 +72,7 @@ export const GET: APIRoute = async ({ locals }) => {
         .join("");
     }
 
-    const iconPaths = await getIconPagePaths();
+    const iconPaths = await getArticlePagePaths();
     const staticUrls = [...staticPages, ...iconPaths]
       .map((path) => `  <url><loc>https://designindex.xyz${path}</loc></url>\n`)
       .join("");

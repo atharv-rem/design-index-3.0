@@ -63,7 +63,7 @@ export default function SearchBar({ sponsors: allSponsors = [] }: { sponsors?: S
   } = useSearchStore();
 
   useEffect(() => {
-    const cacheKey = "databuddy_stats_session_cache";
+    const cacheKey = "vercel_stats_session_cache";
     if (typeof window !== "undefined") {
       try {
         const cached = sessionStorage.getItem(cacheKey);
@@ -250,6 +250,10 @@ export default function SearchBar({ sponsors: allSponsors = [] }: { sponsors?: S
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
 
+      // Enter also confirms an IME composition (Japanese, Chinese, Korean):
+      // don't search until the text is committed. keyCode 229 covers Safari.
+      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+
       handleSearch(inputValue);
 
       e.currentTarget.blur();
@@ -337,7 +341,7 @@ export default function SearchBar({ sponsors: allSponsors = [] }: { sponsors?: S
         <MousePointerClick size={15} className="shrink-0" aria-hidden="true" />
         {stats && (
           <span>
-            {stats.pageviews.toLocaleString()} views <span className="hidden sm:inline">this month</span>
+            {stats.pageviews.toLocaleString()} views <span className="hidden sm:inline">in the last 30 days</span>
           </span>
         )}
       </div>
@@ -541,7 +545,7 @@ export default function SearchBar({ sponsors: allSponsors = [] }: { sponsors?: S
                       className={resultTabClassName}
                     >
                       {tab.label}
-                      <span className="tabular-nums opacity-60">{tab.count}</span>
+                      <span className="tabular-nums">{tab.count}</span>
                     </RadioPrimitive.Root>
                   ))}
                 </RadioGroupPrimitive>
@@ -621,7 +625,7 @@ export default function SearchBar({ sponsors: allSponsors = [] }: { sponsors?: S
                         />
                       </div>
                       <div className="flex flex-1 flex-col gap-1.5 p-3 sm:p-4">
-                        <h3 className="font-google text-[15px] font-semibold leading-snug theme-text-primary sm:text-[17px]">{card.name}</h3>
+                        <h2 className="font-google text-[15px] font-semibold leading-snug theme-text-primary sm:text-[17px]">{card.name}</h2>
                         <p className="line-clamp-2 font-google text-[13px] font-medium leading-5 theme-text-soft sm:text-sm">{card.description}</p>
                         {deepLink && (
                           // where the card goes

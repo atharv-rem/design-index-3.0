@@ -47,8 +47,9 @@ const isToolPricing = (
 export const normalizeToolDetail = (
   item: SupabaseToolRow,
 ): ToolDetail => {
+  // Some rows store "free, paid" with a space.
   const rawPricing =
-    (item.pricing ?? "free").toLowerCase();
+    (item.pricing ?? "free").replace(/\s+/g, "").toLowerCase();
 
   return {
     id: item.primary_key ?? item.id ?? 0,
@@ -93,7 +94,7 @@ export const normalizeToolCard = (
   item: SupabaseToolRow,
 ): ToolCard => {
   const rawPricing =
-    (item.pricing ?? "free").toLowerCase();
+    (item.pricing ?? "free").replace(/\s+/g, "").toLowerCase();
 
   return {
     id: item.primary_key ?? item.id ?? 0,

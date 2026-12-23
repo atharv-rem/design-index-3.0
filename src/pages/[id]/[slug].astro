@@ -2,11 +2,14 @@
 import HomescreenLayout from "@/layouts/homescreen.astro";
 import { logError, logWarn, note } from "@/lib/logger";
 import { getOptimizedImageUrl } from "@/lib/images";
+import { buildToolMetaDescription } from "@/lib/tool-meta";
 import { withUtm } from "@/lib/utm";
 import ToolDetail from "@/components/tool-detail.astro";
 import { SPONSORS_PAGE_TAG, getSponsors } from "@/lib/sponsors";
 import { getToolWithSuggestions, isValidToolId } from "@/lib/get-tool";
 import { PAGE_CACHE, TOOL_DATA_TAG, categoryTag, toolTag } from "@/lib/page-cache";
+import { categoryInfoForDb, getToolArticles, jsonLd, type ToolArticles } from "@/lib/article-pages";
+import { buildToolPageContent } from "@/lib/tool-page-content";
 
 export const prerender = false;
 
@@ -39,6 +42,15 @@ if (Astro.cache.enabled) {
 
 // Sponsors don't depend on the tool, so load them while the tool is being fetched.
 const sponsorsPromise = getSponsors().catch(() => []);
+
+// The articles that list this tool. Optional: without them the page simply leaves those links out.
+const NO_ARTICLES: ToolArticles = { alternativesPage: null, featuredIn: [], openSource: false, bestFor: null };
+const articlesPromise = getToolArticles(toolId).catch((error) => {
+  logWarn("articles", `Could not load the articles for tool ${id}, so its page leaves them out.`, {
+    error: error instanceof Error ? error.message : String(error),
+  });
+  return NO_ARTICLES;
+});
 
 let payload;
 
@@ -106,11 +118,14 @@ const suggested = [
   })),
 ];
 
+const category = categoryInfoForDb(tool.category);
+const content = buildToolPageContent(tool, category, suggestedTools, await articlesPromise);
+const pageUrl = `https://designindex.xyz/${id}/${encodeURIComponent(tool.tool_name)}`;
+
 const pageTitle =
   `${tool.tool_name} | Design Index`;
 
-const pageDescription =
-  `${tool.extended_description}`;
+const pageDescription = buildToolMetaDescription(tool);
 
 const toolOgImage =
   getOptimizedImageUrl(tool.og_image_link, {
@@ -132,29 +147,33 @@ const toolOgImage =
   visitUrl={tool.website_url}
   shareTitle={tool.tool_name}
 >
-  <script type="application/ld+json" set:html={JSON.stringify({
+  <script type="application/ld+json" set:html={jsonLd({
     "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "itemListElement": [
+    "@graph": [
       {
-        "@type": "ListItem",
-        "position": 1,
-        "name": "Design Index",
-        "item": "https://designindex.xyz"
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Design Index", "item": "https://designindex.xyz" },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": category?.label ?? "Tools",
+            "item": `https://designindex.xyz${category?.path ?? "/tools"}`,
+          },
+          { "@type": "ListItem", "position": 3, "name": tool.tool_name, "item": pageUrl },
+        ],
       },
-      {
-        "@type": "ListItem",
-        "position": 2,
-        "name": tool.category ? (tool.category.charAt(0).toUpperCase() + tool.category.slice(1)) : "Tools",
-        "item": `https://designindex.xyz/${tool.category || "tools"}`
-      },
-      {
-        "@type": "ListItem",
-        "position": 3,
-        "name": tool.tool_name,
-        "item": Astro.url.href
-      }
-    ]
+      ...(content.faqs.length
+        ? [{
+            "@type": "FAQPage",
+            "mainEntity": content.faqs.map((faq) => ({
+              "@type": "Question",
+              "name": faq.question,
+              "acceptedAnswer": { "@type": "Answer", "text": faq.answer },
+            })),
+          }]
+        : []),
+    ],
   })} />
   <ToolDetail
     name={tool.tool_name}
@@ -162,5 +181,6 @@ const toolOgImage =
     websiteUrl={tool.website_url}
     pricing={tool.pricing}
     suggested={suggested}
+    content={content}
   />
 </HomescreenLayout>

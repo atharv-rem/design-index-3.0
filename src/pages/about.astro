@@ -1,16 +1,12 @@
 ---
 import HomescreenLayout from "../layouts/homescreen.astro";
-import { PAGE_CACHE } from "@/lib/page-cache";
 
-export const prerender = false;
-
-if (Astro.cache.enabled) {
-	Astro.cache.set(PAGE_CACHE);
-}
+// Static: built once at deploy and served from the CDN without starting a function.
+export const prerender = true;
 
 const title = "About | Design Index";
 const description =
-	"About Atharv Remeshan, the creator of Design Index, and the mission behind this curated resource collection.";
+	"About Atharv Remeshan, the creator of Design Index, and the mission behind this curated, searchable collection of design tools, fonts, icons and mockups.";
 ---
 
 <HomescreenLayout

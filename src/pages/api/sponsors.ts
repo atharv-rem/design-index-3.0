@@ -20,8 +20,10 @@ export const GET: APIRoute = async ({ locals }) => {
     { sponsors },
     {
       headers: {
+        // 30 days at the CDN: any change to the sponsors table purges this by tag
+        // (/api/sponsors/refresh). Browsers keep it briefly, since they can't be purged.
         "Cache-Control":
-          "public, s-maxage=3600, stale-while-revalidate=1800",
+          "public, max-age=300, s-maxage=2592000, stale-while-revalidate=86400",
         "Vercel-Cache-Tag": SPONSORS_PAGE_TAG,
         "x-cache": wasCached ? "hit" : "miss",
       },
