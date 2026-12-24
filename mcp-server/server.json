@@ -1,0 +1,15 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.atharv-rem/design-index",
+  "title": "Design Index",
+  "description": "Find hand-picked icons, fonts, colour tools, mockups and UI components, or alternatives to a tool.",
+  "version": "1.0.0",
+  "websiteUrl": "https://designindex.xyz/mcp",
+  "repository": {
+    "url": "https://github.com/atharv-rem/design-index-3.0",
+    "source": "github",
+    "subfolder": "mcp-server"
+  },
+  "icons": [{ "src": "https://mcp.designindex.xyz/icon.png", "mimeType": "image/png", "sizes": ["512x512"] }],
+  "remotes": [{ "type": "streamable-http", "url": "https://mcp.designindex.xyz/mcp" }]
+}
