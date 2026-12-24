@@ -8,7 +8,7 @@
   "homepage": "https://designindex.xyz",
   "repository": "https://github.com/atharv-rem/design-index-3.0",
   "keywords": ["design", "icons", "fonts", "mockups", "ui-components"],
-  "icon": "./logo.png",
+  "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://designindex.xyz/mcp",
   "supportUrl": "https://designindex.xyz/feedback",
   "privacyPolicyUrl": "https://designindex.xyz/privacy",
