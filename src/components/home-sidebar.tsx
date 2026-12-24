@@ -42,6 +42,8 @@ const linkGroups = [
   {
     title: "Info",
     links: [
+      { label: "MCP Server", href: "/mcp" },
+      { label: "Privacy", href: "/privacy" },
       { label: "Terms", href: "/terms" },
       { label: "About", href: "/about" },
     ],

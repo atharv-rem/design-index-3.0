@@ -25,7 +25,8 @@ const claude = parseBlocklist("160.79.104.0/21\n153.61.208.0/20");
 const app = createApp(
   {
     load,
-    onSearch: ({ keywords, results }) => log("search", { keywords, matches: results.length }),
+    // Never log the search words: they come from someone's conversation, and designindex.xyz/privacy says we don't.
+    onSearch: ({ results }) => log("search", { matches: results.length }),
     onTool: (id, tool) => log("tool", { id, name: tool?.tool_name ?? null }),
     onError: logError,
   },

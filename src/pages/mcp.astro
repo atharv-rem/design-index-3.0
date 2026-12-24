@@ -1,0 +1,78 @@
+---
+import HomescreenLayout from "../layouts/homescreen.astro";
+
+// Static: built once at deploy and served from the CDN without starting a function.
+export const prerender = true;
+
+const title = "MCP Server for Claude, Cursor and AI Assistants | Design Index";
+const description =
+	"Search Design Index from Claude, Cursor and other AI assistants. Free, read-only and no sign-in. Setup, example prompts and troubleshooting.";
+
+const ADDRESS = "https://mcp.designindex.xyz/mcp";
+const claudeCode = `claude mcp add --transport http design-index ${ADDRESS}`;
+const cursor = JSON.stringify({ mcpServers: { "design-index": { url: ADDRESS } } }, null, 2);
+
+const text = "mt-4 text-base leading-[22px] theme-text-muted font-(family-name:--font-inter-stack)";
+const heading = "font-google mt-8 text-xl font-bold theme-text-primary";
+const list = `${text} list-disc space-y-2 pl-5`;
+const code = "shadow-hairline mt-4 whitespace-pre-wrap break-words rounded-lg p-4 font-mono text-sm theme-text-primary";
+const link = "underline decoration-[var(--app-border-strong)] underline-offset-4 theme-text-primary";
+---
+
+<HomescreenLayout
+	title={title}
+	description={description}
+	keywords="design mcp server, claude design plugin, design tools mcp, cursor design mcp, design index mcp"
+	ogType="article"
+>
+
+	<div class="pointer-events-none fixed inset-0 theme-overlay" aria-hidden="true"></div>
+
+	<main class="relative z-10 min-h-screen theme-text-primary">
+		<section class="shadow-hairline mx-auto w-full max-w-[500px] theme-panel p-8 md:p-10">
+			<p class="font-google mb-3 text-sm font-semibold theme-text-soft">For AI assistants</p>
+			<h1 class="font-google text-[30px] font-bold theme-text-primary md:text-4xl">Design Index MCP server</h1>
+
+			<p class={text}>
+				Search Design Index from inside your AI assistant: icons, fonts, colour tools, mockups, illustrations, UI components, inspiration and design tools. It is free and read-only, and needs no sign-in.
+			</p>
+
+			<h2 class={heading}>Set it up</h2>
+			<p class={text}>The server's address:</p>
+			<pre class={code}><code>{ADDRESS}</code></pre>
+			<p class={text}><b>Claude:</b> add a custom connector in the connector settings and paste the address.</p>
+			<p class={text}><b>Claude Code:</b> run this command.</p>
+			<pre class={code}><code>{claudeCode}</code></pre>
+			<p class={text}><b>Cursor:</b> add this to <code>~/.cursor/mcp.json</code>.</p>
+			<pre class={code}><code>{cursor}</code></pre>
+			<p class={text}><b>Other apps:</b> add the address as a remote (Streamable HTTP) MCP server.</p>
+
+			<h2 class={heading}>Things to ask</h2>
+			<ul class={list}>
+				<li>"Find free SVG icon sets for a dashboard."</li>
+				<li>"What are some good alternatives to Mobbin?"</li>
+				<li>"I need a serif font for a magazine site. Compare a few options."</li>
+				<li>"Show me animated React component libraries, and tell me which are free."</li>
+			</ul>
+
+			<h2 class={heading}>What it can do</h2>
+			<ul class={list}>
+				<li><b>search_design_tools</b> finds design resources from a few plain words, with an optional category. It understands "alternatives to" a tool, and corrects typos.</li>
+				<li><b>get_design_tool</b> gets the full write-up of one result: what it offers, its pricing and its website.</li>
+			</ul>
+			<p class={text}>Both only read the directory. They cannot change anything.</p>
+
+			<h2 class={heading}>If something doesn't work</h2>
+			<ul class={list}>
+				<li><b>No results:</b> use fewer or more general words, such as "icons" instead of a long sentence.</li>
+				<li><b>"Too many requests":</b> wait a minute and try again.</li>
+				<li><b>It doesn't connect:</b> check that the address ends in <code>/mcp</code> and that your network allows mcp.designindex.xyz, then connect again.</li>
+				<li><b>The assistant doesn't use it:</b> mention Design Index in your question.</li>
+			</ul>
+
+			<p class={text}>
+				Still stuck, or found a security problem? <a href="/feedback" class={link}>Send us a message</a>. What the server receives and keeps is in the <a href="/privacy" class={link}>privacy policy</a>.
+			</p>
+		</section>
+	</main>
+</HomescreenLayout>

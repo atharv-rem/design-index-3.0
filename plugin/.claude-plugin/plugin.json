@@ -1,0 +1,16 @@
+{
+  "name": "design-index",
+  "displayName": "Design Index",
+  "version": "1.0.0",
+  "description": "Find hand-picked icons, fonts, colour tools, mockups, illustrations and UI components, or alternatives to a tool you know.",
+  "author": { "name": "Atharv Remeshan", "url": "https://designindex.xyz" },
+  "license": "AGPL-3.0-only",
+  "homepage": "https://designindex.xyz",
+  "repository": "https://github.com/atharv-rem/design-index-3.0",
+  "keywords": ["design", "icons", "fonts", "mockups", "ui-components"],
+  "icon": "./logo.png",
+  "documentationUrl": "https://designindex.xyz/mcp",
+  "supportUrl": "https://designindex.xyz/feedback",
+  "privacyPolicyUrl": "https://designindex.xyz/privacy",
+  "termsOfServiceUrl": "https://designindex.xyz/terms"
+}

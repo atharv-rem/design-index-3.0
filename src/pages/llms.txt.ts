@@ -36,6 +36,7 @@ const sections: Section[] = [
     links: [
       { title: "Search API", href: "/api/search?q=minimal portfolio", description: "GET with a plain-language query in `q`; returns ranked tools as JSON" },
       { title: "MCP server", href: "https://mcp.designindex.xyz/mcp", description: "Remote MCP server (Streamable HTTP, no sign-in) with the tools `search_design_tools` and `get_design_tool`" },
+      { title: "MCP server guide", href: "/mcp", description: "How to connect the MCP server, example prompts and troubleshooting" },
       { title: "Agent Skill", href: "/SKILL.md", description: "design-search skill instructions" },
       { title: "Markdown pages", href: "/index.md", description: "Add `.md` to any page URL, or send `Accept: text/markdown`, to get the page as markdown" },
       { title: "Sitemap", href: "/sitemap-index.xml" },
@@ -46,6 +47,7 @@ const sections: Section[] = [
     links: [
       { title: "About Design Index", href: "/about" },
       { title: "Submit a Tool", href: "/submit-tool" },
+      { title: "Privacy Policy", href: "/privacy" },
     ],
   },
 ];

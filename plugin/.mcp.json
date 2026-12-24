@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "design-index": {
+      "type": "http",
+      "url": "https://mcp.designindex.xyz/mcp"
+    }
+  }
+}

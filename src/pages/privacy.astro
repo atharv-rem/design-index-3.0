@@ -1,0 +1,89 @@
+---
+import HomescreenLayout from "../layouts/homescreen.astro";
+
+// Static: built once at deploy and served from the CDN without starting a function.
+export const prerender = true;
+
+const title = "Privacy Policy | Design Index";
+const description =
+	"What the Design Index website, plugin and MCP server collect, how it is used, who it is shared with and how long it is kept.";
+
+const text = "mt-4 text-base leading-[22px] theme-text-muted font-(family-name:--font-inter-stack)";
+const heading = "font-google mt-8 text-xl font-bold theme-text-primary";
+const list = `${text} list-disc space-y-2 pl-5`;
+const link = "underline decoration-[var(--app-border-strong)] underline-offset-4 theme-text-primary";
+---
+
+<HomescreenLayout
+	title={title}
+	description={description}
+	keywords="design index privacy, privacy policy, design index mcp privacy, design index plugin privacy"
+	ogType="article"
+>
+
+	<div class="pointer-events-none fixed inset-0 theme-overlay" aria-hidden="true"></div>
+
+	<main class="relative z-10 min-h-screen theme-text-primary">
+		<section class="shadow-hairline mx-auto w-full max-w-[500px] theme-panel p-8 md:p-10">
+			<p class="font-google mb-3 text-sm font-semibold theme-text-soft">Privacy</p>
+			<h1 class="font-google text-[30px] font-bold theme-text-primary md:text-4xl">Privacy Policy</h1>
+
+			<p class={text}>Effective Date: December 24, 2026</p>
+			<p class={text}>
+				This policy covers the Design Index website (designindex.xyz), the Design Index plugin, and the MCP server that lets AI assistants search Design Index (mcp.designindex.xyz). None of them need an account. We do not sell personal data.
+			</p>
+
+			<h2 class={heading}>Plugin and MCP server</h2>
+			<p class={text}>When your AI assistant uses Design Index, our server receives:</p>
+			<ul class={list}>
+				<li>the search words, and an optional category and number of results, or the id of the tool to look up</li>
+				<li>standard request details, such as the IP address and the name of the program that made the request. With many assistants these belong to the assistant's company, not to you.</li>
+			</ul>
+			<p class={text}>
+				We use the search words only to answer the request, and do not write them to our logs. We log the number of matches and which tool was opened. We do not ask for your files or the rest of your conversation.
+			</p>
+			<p class={text}>
+				The server runs on Google Cloud, which records the request details. We use them to keep the server working and to limit or block abuse. An address that we block for abuse is kept on a block list until we remove it.
+			</p>
+
+			<h2 class={heading}>Website</h2>
+			<ul class={list}>
+				<li><b>Visits:</b> we use Vercel Web Analytics and Databuddy to see which pages are visited and how the site is used.</li>
+				<li><b>Searches:</b> your search words are sent to our server to find results. They are part of the page address, so our host can record them with the request.</li>
+				<li><b>Forms:</b> when you send feedback, suggest a tool or ask about sponsoring, we receive what you enter, including your email address. We use it to read and answer your message. Cloudflare Turnstile checks that forms are sent by a person.</li>
+				<li><b>Your browser:</b> we store your light or dark theme, whether the sidebar is open, and small temporary data such as alerts you have already seen.</li>
+				<li><b>Website previews:</b> tool pages show the tool's own website in a frame. That website receives your visit as if you had opened it, and its own privacy policy applies.</li>
+			</ul>
+
+			<h2 class={heading}>Who handles the data</h2>
+			<p class={text}>We share data only with the companies that run parts of Design Index for us, or when the law requires it:</p>
+			<ul class={list}>
+				<li>Vercel: website hosting and analytics</li>
+				<li>Databuddy: website analytics</li>
+				<li>Google Cloud: the MCP server</li>
+				<li>Cloudflare: images and form protection</li>
+				<li>Resend: delivers form messages to our inbox</li>
+			</ul>
+			<p class={text}>
+				Links to tools carry tags (such as utm_source) that tell the tool's website the visit came from Design Index. They do not identify you.
+			</p>
+
+			<h2 class={heading}>How long it is kept</h2>
+			<ul class={list}>
+				<li><b>MCP server logs:</b> 30 days, then deleted automatically.</li>
+				<li><b>Form messages:</b> until they are no longer needed, or until you ask us to delete them.</li>
+				<li><b>Website logs and analytics:</b> for the period set by Vercel and Databuddy.</li>
+			</ul>
+
+			<h2 class={heading}>Your choices</h2>
+			<p class={text}>
+				You can ask what we hold about you, or ask us to correct or delete it. You can stop the plugin from sending anything by removing it from your assistant. If this policy changes, we will update this page and its date.
+			</p>
+
+			<p class={`${text} font-semibold`}>
+				Questions about privacy or security:
+				<a href="mailto:atharv.rem@gmail.com" class={`ml-1 ${link}`}>atharv.rem@gmail.com</a>
+			</p>
+		</section>
+	</main>
+</HomescreenLayout>
