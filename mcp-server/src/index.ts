@@ -3,8 +3,9 @@
 import { serve } from "@hono/node-server";
 import { searchQuery } from "../../src/lib/search-engine.ts";
 import { createApp } from "./app.ts";
-import { createBlocklist, parseBlocklist } from "./blocklist.ts";
+import { createBlocklist } from "./blocklist.ts";
 import { createRateLimiter } from "./rate-limit.ts";
+import { shared } from "./shared-addresses.ts";
 import { createSnapshotStore } from "./snapshot.ts";
 import { readStored } from "./storage.ts";
 
@@ -19,9 +20,6 @@ const logError = (message: string, error: unknown) =>
 const load = createSnapshotStore((known) => readStored(location, known), logError);
 const blocklist = process.env.BLOCKLIST_LOCATION;
 const blocked = createBlocklist(async (known) => (blocklist ? readStored(blocklist, known) : null), logError);
-// Everyone who uses Claude calls from these addresses, so one busy person must not get them blocked. The rate limit
-// still applies to them. From https://platform.claude.com/docs/en/api/ip-addresses (outbound), December 2026.
-const claude = parseBlocklist("160.79.104.0/21\n153.61.208.0/20");
 const app = createApp(
   {
     load,
@@ -33,7 +31,7 @@ const app = createApp(
   createRateLimiter(
     { perAddressPerMinute: 300, perMinute: 600, perDay: 20_000, refusalsBeforeBlock: 300, blockMinutes: 60 },
     Date.now,
-    { neverBlock: claude.has, onBlock: (address) => log("blocked for an hour: too many requests", { address }) },
+    { neverBlock: shared.has, onBlock: (address) => log("blocked for an hour: too many requests", { address }) },
   ),
   blocked,
 );

@@ -41,7 +41,7 @@ Then add the DNS record it shows in Cloudflare, as **DNS only**. With Cloudflare
 ## Blocking an address
 
 Automatic: an address that sends 300 more requests after reaching its limit, within the same minute, is blocked for an
-hour (and again if it carries on). Claude's own addresses are never blocked this way, because all its users share them.
+hour (and again if it carries on). Claude's and ChatGPT's own addresses (`src/shared-addresses.ts`) are never blocked this way, because all their users share them.
 These blocks are kept in memory, so they also end when the server restarts. To block one for good, use the list:
 
 Works within about 2 minutes, without a deploy:
