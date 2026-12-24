@@ -1,0 +1,88 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "design-index",
+  "version": "1.0.0",
+  "description": "Find hand-picked icons, fonts, colour tools, mockups, illustrations and UI components, or alternatives to a tool you know.",
+  "author": { "name": "Atharv Remeshan", "url": "https://designindex.xyz" },
+  "homepage": "https://designindex.xyz",
+  "repository": "https://github.com/atharv-rem/design-index-3.0",
+  "license": "AGPL-3.0-only",
+  "keywords": ["design", "icons", "fonts", "mockups", "ui-components"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Design Index",
+        "shortDescription": "Find icons, fonts, UI & more",
+        "longDescription": "Design Index is a hand-picked directory of design resources: icon sets, fonts, colour tools, mockups, illustrations, UI component libraries, design inspiration, design tools and agent skills for design work.\n\nDescribe what you need in plain words, or ask for alternatives to a tool you know. You get the best matches, each with a short description, a link to its website and its pricing when known. You can also ask for the full write-up of any result.\n\nIt is free and read-only, and needs no account or sign-in.",
+        "developerName": "Atharv Remeshan",
+        "category": "Creativity",
+        "capabilities": [],
+        "websiteURL": "https://designindex.xyz",
+        "supportURL": "https://designindex.xyz/feedback",
+        "privacyPolicyURL": "https://designindex.xyz/privacy",
+        "termsOfServiceURL": "https://designindex.xyz/terms",
+        "defaultPrompt": [
+          "Find animated React component libraries, and tell me which ones are free.",
+          "What are some good alternatives to Coolors?",
+          "Find free SVG icon sets, then show me the full details of the best one."
+        ],
+        "brandColor": "#DC2056",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Find a kind of design resource and compare pricing",
+              "prompt": "Find animated React component libraries, and tell me which ones are free.",
+              "tools_triggered": "search_design_tools",
+              "expected_behavior": "Searches the directory and suggests several UI component libraries, such as React bits, Magic ui or Animate ui. Each has a website link, and the answer says which are free and which have a free and a paid version. It may also open a result's details with get_design_tool to check the pricing."
+            },
+            {
+              "description": "Find alternatives to a tool the user names",
+              "prompt": "What are some good alternatives to Coolors?",
+              "tools_triggered": "search_design_tools",
+              "expected_behavior": "Searches for alternatives to Coolors and suggests several colour tools, such as Khroma, Huemint or Muzli Colors, with website links. Coolors itself is not suggested as an alternative."
+            },
+            {
+              "description": "Search, then open the full write-up of one result",
+              "prompt": "Find free SVG icon sets, then show me the full details of the best one.",
+              "tools_triggered": "search_design_tools, get_design_tool",
+              "expected_behavior": "Searches for free SVG icons, picks one result such as Broski Icons or SVG Repo, then gets its full write-up by id. The answer describes what it offers, its pricing and its website."
+            },
+            {
+              "description": "Find mockups for a device",
+              "prompt": "I need free iPhone mockups to show off my app. What should I use?",
+              "tools_triggered": "search_design_tools",
+              "expected_behavior": "Searches for iPhone mockups and suggests several mockup websites, such as device mockups or LS Graphics, with their pricing and website links. It may also open a result's details with get_design_tool to check the pricing."
+            },
+            {
+              "description": "Find design inspiration",
+              "prompt": "Where can I find landing page design inspiration?",
+              "tools_triggered": "search_design_tools",
+              "expected_behavior": "Searches for landing page inspiration and suggests several galleries, such as Lapa Ninja or webinspoo, each with a short reason and a website link."
+            }
+          ],
+          "negative": [
+            {
+              "description": "A coding request that needs no design resource. The plugin should not be used: the assistant can write the CSS itself.",
+              "prompt": "Write the CSS to centre a div both vertically and horizontally."
+            },
+            {
+              "description": "A request to create artwork. The plugin should not be used: it finds existing resources and cannot make images.",
+              "prompt": "Draw me a logo for my coffee shop."
+            },
+            {
+              "description": "A request unrelated to design. The plugin should not be used: the directory lists only design resources.",
+              "prompt": "Recommend a good accounting app for a small bakery."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "First release. Search the Design Index directory of design resources in plain words, find alternatives to a tool, and open the full write-up of any result."
+      }
+    }
+  }
+}
