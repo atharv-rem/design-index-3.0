@@ -1,6 +1,7 @@
 // The Design Index MCP server: https://mcp.designindex.xyz/mcp
 // Runs on Google Cloud Run, apart from the website (Vercel). It shares the website's search code (../src/lib).
 import { serve } from "@hono/node-server";
+import icon from "../../plugin/.claude-plugin/icon.png";   // built into dist/index.mjs (--loader:.png=binary)
 import { searchQuery } from "../../src/lib/search-engine.ts";
 import { createApp } from "./app.ts";
 import { createBlocklist } from "./blocklist.ts";
@@ -34,6 +35,7 @@ const app = createApp(
     { neverBlock: shared.has, onBlock: (address) => log("blocked for an hour: too many requests", { address }) },
   ),
   blocked,
+  icon,
 );
 
 // Loaded before the first request is let in. If that fails the server starts anyway and tries again on a request.

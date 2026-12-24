@@ -6,7 +6,7 @@
   "scripts": {
     "test": "node --test \"test/**/*.test.ts\"",
     "check": "tsc",
-    "build": "esbuild src/index.ts src/refresh.ts src/off-switch.ts --bundle --platform=node --target=node24 --format=esm --minify-syntax --outdir=dist --out-extension:.js=.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "build": "esbuild src/index.ts src/refresh.ts src/off-switch.ts --bundle --platform=node --target=node24 --format=esm --minify-syntax --loader:.png=binary --outdir=dist --out-extension:.js=.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
     "refresh:local": "npm run build && node --env-file=../.env --env-file=local.env dist/refresh.mjs",
     "start:local": "npm run build && node --env-file=local.env dist/index.mjs"
   },

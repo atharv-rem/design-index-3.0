@@ -2,3 +2,9 @@
 interface ImportMeta {
   readonly env: Record<string, string | undefined>;
 }
+
+// esbuild puts the file's bytes in the program.
+declare module "*.png" {
+  const bytes: Uint8Array<ArrayBuffer>;
+  export default bytes;
+}

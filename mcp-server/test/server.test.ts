@@ -41,6 +41,7 @@ test("an older client can connect and list the tools", async () => {
   const { result } = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
   assert.equal(result.serverInfo.name, "design-index");
   assert.match(result.instructions, /search_design_tools/);
+  assert.deepEqual(result.serverInfo.icons, [{ src: "https://mcp.designindex.xyz/icon.png", mimeType: "image/png", sizes: ["512x512"] }]);
   const list = (await rpc("tools/list")).result.tools;
   assert.deepEqual(list.map((t: any) => t.name).sort(), ["get_design_tool", "search_design_tools"]);
   assert.ok(list.every((t: any) => t.annotations.readOnlyHint === true));

@@ -11,6 +11,8 @@ import { withUtm } from "../../src/lib/utm.ts";
 import type { Snapshot } from "./snapshot.ts";
 
 const SITE = "https://designindex.xyz";
+// Served by app.ts. Clients only accept an icon from the server's own address, without a redirect.
+const ICON = { src: "https://mcp.designindex.xyz/icon.png", mimeType: "image/png", sizes: ["512x512"] };
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 25;
 const MAX_BODY_BYTES = 64 * 1024;   // a search is a few hundred bytes
@@ -68,7 +70,7 @@ const failure = (text: string) => ({ content: [{ type: "text" as const, text }],
 
 function createServer(data: McpData): McpServer {
   const server = new McpServer(
-    { name: "design-index", title: "Design Index", version: "1.0.0", websiteUrl: SITE },
+    { name: "design-index", title: "Design Index", version: "1.0.0", websiteUrl: SITE, icons: [ICON] },
     { instructions: INSTRUCTIONS },
   );
 

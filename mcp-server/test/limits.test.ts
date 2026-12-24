@@ -44,6 +44,7 @@ test("the app limits /mcp, sends browsers elsewhere to the website, and refuses 
     { load: async () => ({ tools: [], details: new Map() }) },
     createRateLimiter({ perAddressPerMinute: 1, perMinute: 10, perDay: 10, ...noBlock }),
     async (address) => address === "6.6.6.6",
+    new Uint8Array(),
   );
   const list = (from: string) => app(new Request("https://x/mcp", {
     method: "POST",
