@@ -1,5 +1,6 @@
 import { defineMiddleware } from "astro:middleware";
 import type { APIContext, MiddlewareNext } from "astro";
+import { isFlooded } from "@/lib/cache";
 import { detectAIBot, markdownResponse, negotiateFormat, withMarkdownLink } from "@/lib/agents";
 import { waitUntil } from "@vercel/functions";
 import { createRequestLogger, initLogger, toLoggerConfig, type RequestLogger } from "evlog";
@@ -141,7 +142,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
         note("Showing the site's own not-found page.");
       }
 
-      const response = await handleRequest(context, next, log);
+      const response = keepOutOfCdnWhenFlooded(context, await handleRequest(context, next, log));
 
       settle(log, response.status, response, startedAt, source === "prefetch");
 
@@ -158,6 +159,20 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   });
 });
+
+// During a flood pages may be built from data a few minutes old (src/lib/flood-guard.ts). The CDN would keep such a
+// page for days, so it is told not to.
+function keepOutOfCdnWhenFlooded(context: APIContext, response: Response): Response {
+  if (context.isPrerendered || !isFlooded()) {
+    return response;
+  }
+
+  note("Far more requests than usual, so this answer may use data a few minutes old and is not kept by the CDN.");
+  context.cache.set(false);
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", "private, no-store");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
 
 // Writes the end-of-request fields: status, cache counts, the timing split, and the level.
 function settle(
@@ -368,6 +383,11 @@ async function handleRequest(context: APIContext, next: MiddlewareNext, log: Req
     }
 
     const targetUrl = new URL(targetPath, context.url);
+    // "//other.site/page.md" would otherwise make this server fetch that site and serve it as ours.
+    if (targetUrl.origin !== context.url.origin) {
+      note("Refused a markdown address that points to another website.");
+      return new Response("Not Found", { status: 404, headers: { "Content-Type": "text/plain" } });
+    }
     const htmlResponse = await fetch(targetUrl, {
       headers: { [MARKDOWN_BYPASS]: "true" }
     });

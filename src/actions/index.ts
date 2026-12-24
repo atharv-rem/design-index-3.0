@@ -19,9 +19,9 @@ export const server = {
     accept: 'form',
     input: z.object({
       ...spamFields,
-      name: z.string().min(1, "Name is required").transform(s => s.trim()),
-      email: z.string().email("Invalid email address").transform(s => s.trim()),
-      feedback: z.string().min(1, "Feedback is required").transform(s => s.trim()),
+      name: z.string().min(1, "Name is required").max(200, "Please use at most 200 characters").transform(s => s.trim()),
+      email: z.string().max(254, "Invalid email address").email("Invalid email address").transform(s => s.trim()),
+      feedback: z.string().min(1, "Feedback is required").max(5000, "Please use at most 5,000 characters").transform(s => s.trim()),
     }),
     handler: async (input, context) => {
       const log = context.locals.log;
@@ -101,11 +101,11 @@ export const server = {
     accept: 'form',
     input: z.object({
       ...spamFields,
-      toolName: z.string().min(1, "Tool name is required").transform(s => s.trim()),
+      toolName: z.string().min(1, "Tool name is required").max(200, "Please use at most 200 characters").transform(s => s.trim()),
       toolUrl: httpUrl("Invalid tool URL"),
-      category: z.string().min(1, "Category is required").transform(s => s.trim()),
-      email: z.string().email("Invalid email address").transform(s => s.trim()),
-      reason: z.string().min(1, "Submission reason is required").transform(s => s.trim()),
+      category: z.string().min(1, "Category is required").max(200, "Please use at most 200 characters").transform(s => s.trim()),
+      email: z.string().max(254, "Invalid email address").email("Invalid email address").transform(s => s.trim()),
+      reason: z.string().min(1, "Submission reason is required").max(5000, "Please use at most 5,000 characters").transform(s => s.trim()),
     }),
     handler: async (input, context) => {
       const log = context.locals.log;
@@ -199,10 +199,10 @@ export const server = {
     accept: 'form',
     input: z.object({
       ...spamFields,
-      companyName: z.string().min(1, "Company name is required").transform(s => s.trim()),
+      companyName: z.string().min(1, "Company name is required").max(200, "Please use at most 200 characters").transform(s => s.trim()),
       websiteUrl: httpUrl("Invalid website URL"),
-      email: z.string().email("Invalid email address").transform(s => s.trim()),
-      message: z.string().min(1, "Message is required").transform(s => s.trim()),
+      email: z.string().max(254, "Invalid email address").email("Invalid email address").transform(s => s.trim()),
+      message: z.string().min(1, "Message is required").max(5000, "Please use at most 5,000 characters").transform(s => s.trim()),
     }),
     handler: async (input, context) => {
       const log = context.locals.log;

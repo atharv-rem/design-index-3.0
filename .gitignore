@@ -34,3 +34,11 @@ recovery-codes.txt
 # Locally installed agent skills
 .agents/
 skills-lock.json
+
+# Cloudflare (Wrangler) local files and secrets
+.wrangler/
+.dev.vars*
+
+# other environment files
+.env.*
+!.env.example

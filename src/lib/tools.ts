@@ -83,8 +83,12 @@ export const normalizeToolDetail = (
 // iframes and anchors, so it resolves against our own site instead of the tool's.
 function ensureProtocol(url: string): string {
   const trimmed = url.trim();
-  if (!trimmed || /^[a-z][a-z\d+.-]*:/i.test(trimmed) || trimmed.startsWith("//")) {
+  if (!trimmed || /^https?:/i.test(trimmed) || trimmed.startsWith("//")) {
     return trimmed;
+  }
+  // Tool pages show this address in a frame and in links, where "javascript:" would run on our own site.
+  if (/^[a-z][a-z\d+.-]*:(?!\d)/i.test(trimmed)) {
+    return "";
   }
   return `https://${trimmed}`;
 }

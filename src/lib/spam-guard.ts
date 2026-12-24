@@ -113,5 +113,6 @@ export const httpUrl = (message: string) =>
   z
     .string()
     .trim()
+    .max(2000, message)
     .url(message)
     .refine((value) => /^https?:\/\//i.test(value), message);

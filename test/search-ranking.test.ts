@@ -3,7 +3,7 @@
 // The scraper's MIN_PAGES is 20; the site uses 10, so a few page counts here differ from the originals.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mainKeywords, rankTools, searchQuery, type IndexTool } from "../src/lib/search-engine.ts";
+import { CORE_PAGES, mainKeywords, rankTools, searchQuery, type IndexTool } from "../src/lib/search-engine.ts";
 import { isRelevant } from "../src/lib/search.ts";
 
 // words: { word: pages | [pages, best url, on homepage] }; typed: hand-typed keywords (no page row).
@@ -75,7 +75,7 @@ test("most strong words first; ties go to the tool the words matter most to, not
   assert.deepEqual(order(rankTools(tools, ["card", "cart"])), [2, 4, 1, 3]);
 });
 
-test("a word on the homepage or typed by hand is a core word: strong, and at least 10 pages", () => {
+test("a word on the homepage or typed by hand is a core word: strong, and counts as a few pages", () => {
   const brand = tool(1, "Brand Colors", "colour", {
     site: "https://brandcolors.net/", size: 601,
     words: { facebook: [1, "https://brandcolors.net/b/facebook"], color: [1, "https://brandcolors.net/", true] },
@@ -107,17 +107,17 @@ test("a tool named by the query wins ties over relevance", () => {
   assert.equal(r[0].tool_name, "React Bits");
 });
 
-test("tools without page data: every word strong, relevance as 1 page of average size", () => {
+test("tools without page data: every word strong, relevance as a hand-typed word of a typical site", () => {
   const plain = tool(1, "Icon Set", "icon", { typed: ["icon", "svg"] });
   const big = tool(2, "Big UI", "ui", { size: 5000, words: { icon: 3, svg: 3 } });
   const r = rankTools([big, plain], ["icon", "svg"]);
   assert.equal(r[0].tool_name, "Icon Set");
   assert.equal(r[0].match_count, 2);
-  // never pushed down for missing data: same relevance as a tool with 1 page at the average size
-  const one = rankTools([tool(3, "One", "ui", { size: 100, words: { hero: 1 } }), tool(4, "Plain", "ui", { typed: ["hero"] })], ["hero"]);
+  // never pushed down for missing data: same relevance as CORE_PAGES pages of a typical site
+  const one = rankTools([tool(3, "One", "ui", { size: 1000, words: { hero: CORE_PAGES } }), tool(4, "Plain", "ui", { typed: ["hero"] })], ["hero"]);
   const [withData, withoutData] = [one.find((x) => x.primary_key === 3)!, one.find((x) => x.primary_key === 4)!];
   assert.equal(withoutData.relevance, withData.relevance);
-  assert.equal(withoutData.match_count, 1);   // and strong, while 1 of 100 pages is weak
+  assert.equal(withoutData.match_count, 1);   // and strong, while 3 of 1,000 pages is weak
   assert.equal(withData.match_count, 0);
   assert.equal(withoutData.matchedPage, null);
 });
@@ -207,8 +207,9 @@ test("outside the named category, page count alone is not strong: 'contrast chec
   assert.deepEqual(r.categories, ["colour"]);
   assert.equal(r.results[0].tool_name, "Colorable");
   assert.deepEqual([...r.results.find((x) => x.primary_key === 3)!.weak].sort(), ["checker", "contrast"]);
-  // with no category named, 21 pages are still strong
-  assert.equal(rankTools([big], ["checker"])[0].match_count, 1);
+  // with no category named, 21 pages are strong on a site of 2,000 pages, not on one of 7,000
+  assert.equal(rankTools([big], ["checker"])[0].match_count, 0);
+  assert.equal(rankTools([tool(5, "Kit", "ui", { size: 2000, words: { checker: 21 } })], ["checker"])[0].match_count, 1);
 });
 
 test("a tool about every query word ranks with the named category", () => {
@@ -223,4 +224,47 @@ test("a tool about every query word ranks with the named category", () => {
   assert.equal(order(r).at(-1), 3);
   // with no category named, the rule is off: tool 2 falls behind the other UI tool on relevance
   assert.deepEqual(order(rankTools(tools, ["mockup", "phone"])), [1, 3, 2]);
+});
+
+test("one site with millions of pages does not make every other site count as small", () => {
+  const tools = [
+    ...Array.from({ length: 9 }, (_, i) => tool(100 + i, `S${i}`, "ui", { size: 400, words: { other: 400 } })),
+    tool(1, "Pins", "design_inspiration", { size: 5_000_000, words: { other: 9 } }),
+    tool(2, "Catalogue", "illustration", { size: 40_000, words: { button: 900 } }),   // 2% of a huge site
+    tool(3, "UI kit", "ui", { size: 440, words: { button: 160 } }),
+    tool(4, "One page", "tool", { size: 1, words: { button: [1, "https://t4.com/", true] } }),   // one mention
+  ];
+  assert.deepEqual(order(rankTools(tools, ["button"])), [3, 2, 4]);
+});
+
+test("'skill' names the skill category: 'seo skill' lists skills before a catalogue with both words", () => {
+  const r = searchQuery([
+    ...filler(25, "x"),
+    tool(1, "Catalogue", "illustration", { size: 43_000, words: { seo: 50, skill: 48 } }),
+    tool(2, "UI Skills", "skill", { size: 1000, words: { seo: 2 }, typed: ["skill"] }),
+  ], "seo skill");
+  assert.deepEqual(r.categories, ["skill"]);
+  assert.equal(r.results[0].tool_name, "UI Skills");
+});
+
+test("a query that is only a category lists that category first; a specific one can start with another tool", () => {
+  const tools = [
+    ...filler(25, "x"),
+    tool(1, "draw-icons", "skill", { size: 1, words: { icon: [1, "https://t1.com/", true], library: [1, "https://t1.com/", true] } }),
+    tool(2, "Tabler", "icon", { typed: ["icon"] }),
+    tool(3, "Icon Design", "skill", { size: 1, words: { icon: [1, "https://t3.com/", true], drawing: [1, "https://t3.com/", true] } }),
+  ];
+  for (const q of ["icons", "icon library"]) assert.equal(searchQuery(tools, q).results[0].tool_name, "Tabler", q);
+  assert.equal(searchQuery(tools, "icon drawing").results[0].tool_name, "Icon Design");
+});
+
+test("a corrected word can name a category", () => {
+  const r = searchQuery([
+    ...filler(25, "x"),
+    tool(1, "Stock", "mockup", { size: 100, words: { illustration: 90 } }),
+    tool(2, "UnDraw", "illustration", { size: 100, words: { illustration: 40 } }),
+  ], "ilustration");
+  assert.deepEqual(r.categories, ["illustration"]);
+  assert.equal(r.results[0].tool_name, "UnDraw");
+  assert.deepEqual(searchQuery([tool(3, "Hues", "colour", { typed: ["palette"] })], "pallete").keywords, ["palette"]);
 });

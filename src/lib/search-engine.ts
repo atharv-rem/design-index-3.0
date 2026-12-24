@@ -63,7 +63,7 @@ export const RESULT_LIMIT = 50;
 
 const CATEGORY_LABELS: Record<string, string> = {
   icon: "icon", mockup: "mockup", font: "font", illustration: "illustration", colour: "colour",
-  ui: "UI", design_inspiration: "design inspiration", tool: "tool",
+  ui: "UI", design_inspiration: "design inspiration", tool: "tool", skill: "skill",
 };
 const categoryLabel = (c: string) => CATEGORY_LABELS[c] ?? c;
 
@@ -74,7 +74,7 @@ type Prepared = {
   keywords: Map<number, Set<string>>;
   names: Map<number, Set<string>>;
   vocabulary: Map<string, number>;   // every word some tool has -> how many tools have it
-  avgSize: number;                   // average page count of the tools with page data
+  typicalSize: number;               // median page count of the tools with page data
 };
 const prepared = new WeakMap<IndexTool[], Prepared>();
 
@@ -91,21 +91,19 @@ const nameWords = (name: string) => {
 export function prepare(tools: IndexTool[]): Prepared {
   let p = prepared.get(tools);
   if (p) return p;
-  p = { tools, keywords: new Map(), names: new Map(), vocabulary: new Map(), avgSize: 1 };
-  let sizes = 0;
-  let sized = 0;
+  p = { tools, keywords: new Map(), names: new Map(), vocabulary: new Map(), typicalSize: 1 };
+  const sizes: number[] = [];
   for (const t of tools) {
     const own = new Set(t.seo_keywords ?? []);
     const names = nameWords(t.tool_name);
     p.keywords.set(t.primary_key, own);
     p.names.set(t.primary_key, names);
     for (const w of new Set([...own, ...names])) p.vocabulary.set(w, (p.vocabulary.get(w) ?? 0) + 1);
-    if (t.pages) {
-      sizes += t.pages.size;
-      sized += 1;
-    }
+    if (t.pages) sizes.push(t.pages.size);
   }
-  p.avgSize = sized ? sizes / sized : 1;
+  // The median, not the average: one site with 5 million pages made the average 19,298, and then almost every
+  // site counted as small.
+  if (sizes.length) p.typicalSize = sizes.sort((a, b) => a - b)[sizes.length >> 1];
   prepared.set(tools, p);
   return p;
 }
@@ -119,18 +117,23 @@ export function prepare(tools: IndexTool[]): Prepared {
 // pages on a 28-page site beat Originkit's 10 of 739; at 0.5 Originkit comes first.
 export const K1 = 1.2;
 export const B = 0.5;
-// A core word (on the homepage, typed by hand, or in the tool's name) counts as at least this many pages.
-export const CORE_PAGES = 10;
-// A word on at least MIN_PAGES pages, or on MIN_SHARE of the site's pages, is a strong match. (The
-// scraper uses 20 pages; 10 keeps Originkit's 10 carousel pages, of 739, a "carousel" match.)
+// A core word (on the homepage, typed by hand, or in the tool's name) counts as at least this many pages. At 10,
+// one homepage mention scored nearly as much as 160 pages ("animated button" began with a screenshot tool).
+export const CORE_PAGES = 3;
+// A word is a strong match when it is on MIN_SHARE of the site's pages, or on MIN_PAGES pages that are at least
+// MIN_PAGES_SHARE of the site: 10 carousel pages of Originkit's 739 count, 48 "skill" pages of a 43,000-page
+// illustration catalogue do not.
 // When the query names a category, a tool outside it needs MIN_SHARE (or a core word): 21 "checker" pages
 // of a 7,000-page illustration catalogue are not a contrast checker.
 export const MIN_PAGES = 10;
+export const MIN_PAGES_SHARE = 0.005;
 export const MIN_SHARE = 0.02;
+const isAbout = (pages: number, size: number) =>
+  pages / size >= MIN_SHARE || (pages >= MIN_PAGES && pages / size >= MIN_PAGES_SHARE);
 // A word of the tool's name counts as a name hit only if fewer than this share of the tools have it
 // ("design" is on most tools, so "Recent design" does not win "mobile design"). Below NAME_HIT_MIN_TOOLS
 // tools the share means nothing, and every name word counts.
-export const NAME_HIT_MAX_SHARE = 0.25;
+export const NAME_HIT_MAX_SHARE = 0.3;
 export const NAME_HIT_MIN_TOOLS = 20;
 
 const bare = (u: string) => String(u ?? "").toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
@@ -154,6 +157,9 @@ export function rankTools(
   const df = new Map(keywords.map((k) => [k, searched.filter((t) => p.keywords.get(t.primary_key)!.has(k)).length]));
   const rarity = (w: string) => Math.log(1 + (searched.length - df.get(w)! + 0.5) / (df.get(w)! + 0.5));
 
+  // "contrast checker", not "icons" or "icon library": says more than which category to list
+  const specific = keywords.some((w) => !categoryOf(w) && !COLLECTION_WORDS.has(w));
+
   const rows = [];
   for (const t of searched) {
     const matched = [...p.keywords.get(t.primary_key)!].filter((w) => wanted.has(w));
@@ -165,17 +171,18 @@ export function rankTools(
     const inCategory = categories.has(t.category);
     const outside = categories.size > 0 && !inCategory;
     const data = t.pages;
-    // tools without page data count as average size, so missing data never pushes them down
-    const norm = K1 * (1 - B + B * (data ? data.size : p.avgSize) / p.avgSize);
+    // A site smaller than typical gets no bonus for it: one homepage word is not better than 160 pages of 440.
+    // Tools without page data count as typical size, so missing data never pushes them down
+    const norm = K1 * (1 - B + B * (data ? Math.max(data.size, p.typicalSize) : p.typicalSize) / p.typicalSize);
     const home = homeAddresses(t.website);
 
     const words = matched.map((w) => {
       const row = data?.words[w];
       // On a tool with page data, a keyword without a page row was typed by hand: a core word.
       const core = Boolean(data) && (!row || row[2] === 1 || names.has(w));
-      const strong = !data || inCategory || core || (!outside && row![0] >= MIN_PAGES) || row![0] / data.size >= MIN_SHARE;
-      // Tools without page data: every word counts as 1 page.
-      const n = data ? Math.max(row?.[0] ?? 0, core ? CORE_PAGES : 0) : 1;
+      const strong = !data || inCategory || core || (outside ? row![0] / data.size >= MIN_SHARE : isAbout(row![0], data.size));
+      // Tools without page data: every word was typed by hand, so each is a core word.
+      const n = data ? Math.max(row?.[0] ?? 0, core ? CORE_PAGES : 0) : CORE_PAGES;
       const score = rarity(w) * (n * (K1 + 1)) / (n + norm);
       const url = row && !home.has(bare(row[1])) ? row[1] : null;
       return { word: w, strong, core, score, url, own: names.has(w) };
@@ -191,12 +198,13 @@ export function rankTools(
       weak: words.filter((x) => !x.strong).map((x) => x.word),
       matchCount: words.filter((x) => x.strong).length,
       pinned: isPinned ? 1 : 0,
-      // a tool about every query word (all core: homepage or typed by hand) ranks with the named category
-      inCategory: inCategory || (outside && keywords.length > 0 && words.length === keywords.length && words.every((x) => x.core)) ? 1 : 0,
+      // a tool about every query word (all core: homepage or typed by hand) ranks with the named category, unless
+      // the query is only the category
+      inCategory: inCategory || (outside && specific && words.length === keywords.length && words.every((x) => x.core)) ? 1 : 0,
       affinity: 0,
       nameHits: keywords.filter((w) => names.has(w)
         && (searched.length < NAME_HIT_MIN_TOOLS || df.get(w)! / searched.length < NAME_HIT_MAX_SHARE)
-        && !categories.has(CATEGORY_WORDS[w] ?? CATEGORY_WORDS[stripS(w)])).length,
+        && !categories.has(categoryOf(w))).length,
       relevance: words.reduce((sum, x) => sum + x.score, 0),
       matchedPage: linked ? { word: linked.word, url: linked.url! } : null,
     });
@@ -278,13 +286,17 @@ const CATEGORY_WORDS: Record<string, string> = {
   color: "colour", colour: "colour", palette: "colour", swatch: "colour", contrast: "colour",
   ui: "ui", component: "ui", inspiration: "design_inspiration",
   // people looking for real sites to learn from: "portfolio websites examples", "onboarding screens"
+  skill: "skill",
   example: "design_inspiration", website: "design_inspiration", showcase: "design_inspiration", screen: "design_inspiration",
 };
+const categoryOf = (w: string) => CATEGORY_WORDS[w] ?? CATEGORY_WORDS[stripS(w)];
+// Words for a collection of something: "icon library", "icon set", "illustration pack".
+const COLLECTION_WORDS = new Set(["library", "librarie", "set", "pack", "collection", "kit"]);
 export function queryCategories(text: string) {
   const clean = String(text).toLowerCase().replace(/\bcommand\s+palettes?\b/g, "command");
   // the words as typed too: "website(s)" is a stopword, so it never reaches the keywords
   const words = [...toSearchForms(clean), ...clean.split(/[^a-z0-9]+/).filter(Boolean)];
-  return new Set(words.map((w) => CATEGORY_WORDS[w] ?? CATEGORY_WORDS[stripS(w)]).filter(Boolean));
+  return new Set(words.map(categoryOf).filter(Boolean));
 }
 
 // ---- typo fallback ----
@@ -327,7 +339,8 @@ export function correctTypos(keywords: string[], vocabulary: Map<string, number>
 
 // ---- the whole search ----
 
-export function searchQuery(tools: IndexTool[], query: string): SearchOutcome {
+/** `only` limits the results to one category (the MCP server's `category` argument). */
+export function searchQuery(tools: IndexTool[], query: string, { only }: { only?: string } = {}): SearchOutcome {
   const notes: string[] = [];
   let text = applyQueryAliases(String(query ?? "").trim());
   const { hosts, rest } = splitAddresses(text);
@@ -367,20 +380,28 @@ export function searchQuery(tools: IndexTool[], query: string): SearchOutcome {
     }
   }
 
+  if (only) {
+    // left out before ranking, not after: the 50-result limit would otherwise drop matches in the category
+    categories = new Set([only]);
+    for (const t of tools) if (t.category !== only) exclude.add(t.primary_key);
+  }
+
   const p = prepare(tools);
   const fixed = correctTypos(keywords, p.vocabulary);
   keywords = fixed.keywords;
+  // a corrected word can name a category too: "ilustration", "mockp"
+  if (!target && !only) for (const c of queryCategories(fixed.corrections.map((x) => x.to).join(" "))) categories.add(c);
   if (fixed.corrections.length) {
     notes.push(`Did you mean ${fixed.corrections.map((c) => `"${c.to}" (not "${c.from}")`).join(", ")}? Showing results for that.`);
   }
-  if (categories.size && !target) {
+  if (categories.size && !target && !only) {
     notes.push(`${[...categories].map(categoryLabel).join(" and ")} tools are listed first.`);
   }
 
   let results = rankTools(tools, keywords, { categories, pinned, exclude });
   // alternatives to X come from X's category only: "alternatives to mobbin" must not answer with UI kits
   // and colour tools just because they share a word like "web"
-  if (target) {
+  if (target && (!only || only === target.category)) {
     results = results.filter((r) => r.category === target.category);
     if (!results.length) notes.push(`There are no other ${categoryLabel(target.category)} tools to compare with ${target.tool_name}.`);
   }
