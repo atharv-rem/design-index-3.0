@@ -14,7 +14,7 @@ const WINDOW_DAYS = 30;
 
 const JSON_HEADERS = {
   "Content-Type": "application/json",
-  "Cache-Control": "public, max-age=3600, stale-while-revalidate=1800",
+  "Cache-Control": "public, max-age=3600, s-maxage=3600, stale-while-revalidate=1800",
 };
 
 async function fetchVercelStats(token: string, projectId: string, teamId?: string): Promise<StatsPayload> {

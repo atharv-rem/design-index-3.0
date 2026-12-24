@@ -1,5 +1,6 @@
 ---
 import { logError, note, timed } from "@/lib/logger";
+import { PAGE_CACHE } from "@/lib/page-cache";
 import { supabase } from "@/lib/supabase";
 
 export const prerender = false;
@@ -25,6 +26,7 @@ if (name) {
 
   if (data?.primary_key && data.tool_name) {
     note(`The old-style address "${name}" matched tool ${data.primary_key}, so the visitor was redirected.`);
+    if (Astro.cache.enabled) Astro.cache.set(PAGE_CACHE);
     return Astro.redirect(`/${data.primary_key}/${encodeURIComponent(data.tool_name)}`, 301);
   }
 }

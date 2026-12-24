@@ -1,5 +1,6 @@
 import { Redis } from "@upstash/redis";
 import { waitUntil } from "@vercel/functions";
+import { createFloodGuard } from "@/lib/flood-guard";
 import { logWarn, recordCache, timed, warnOnce } from "@/lib/logger";
 
 const redisUrl = import.meta.env?.UPSTASH_REDIS_REST_URL ?? (typeof process !== "undefined" ? process.env?.UPSTASH_REDIS_REST_URL : undefined);
@@ -13,6 +14,19 @@ const redisClient = redisUrl && redisToken
   : null;
 
 export const CACHE_TTL_SECONDS = 60 * 60 * 24;
+
+const floodGuard = createFloodGuard({
+  readsPerMinute: 120,
+  calmDownMs: 10 * 60 * 1000,
+  maxAgeMs: 10 * 60 * 1000,
+  maxCopies: 1000,
+});
+
+/** True while this server gets far more requests than usual and may answer with data a few minutes old. */
+export const isFlooded = floodGuard.isFlooded;
+
+// The search index keeps its own copy in memory (refreshing-store.ts), and its parts are large.
+const isGuarded = (key: string) => !key.startsWith("design-index:search:");
 
 export const TOOL_KEY_PREFIX = "design-index:tool:";
 export const CATEGORY_KEY_PREFIX = "design-index:tools:";
@@ -56,9 +70,18 @@ export const getCachedJson = async <T>(key: string): Promise<T | null> => {
   }
 
   const label = describeCacheKey(key);
+  const copy = isGuarded(key) ? floodGuard.read<T>(key) : undefined;
+
+  if (copy !== undefined) {
+    return copy;
+  }
 
   try {
     const cached = await timed("cache", label, () => redisClient.get<T>(key));
+
+    if (cached && isGuarded(key)) {
+      floodGuard.remember(key, cached);
+    }
 
     recordCache(label, Boolean(cached));
 
@@ -76,6 +99,10 @@ export const setCachedJson = async <T>(key: string, value: T, ttlSeconds = CACHE
   }
 
   try {
+    if (isGuarded(key)) {
+      floodGuard.remember(key, value);
+    }
+
     await redisClient.set(key, value, { ex: ttlSeconds });
     return true;
   } catch (error) {
@@ -163,6 +190,8 @@ export const deleteCached = async (keys: string[], prefixes: string[] = []): Pro
       if (!toDelete.size) {
         return 0;
       }
+
+      floodGuard.forget(toDelete);
 
       return await redisClient.del(...toDelete);
     });

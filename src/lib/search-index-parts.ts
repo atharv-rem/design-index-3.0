@@ -2,6 +2,9 @@
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { IndexTool, PageWord } from "./search-engine.ts";
 
+/** Redis key of the finished index: the list of its chunks. The MCP server (mcp-worker/) reads it too. */
+export const SEARCH_INDEX_CACHE_KEY = "design-index:search:index:v2";   // v2: compressed chunks
+
 /** One keyword_page_index row: every keyword of one tool. */
 export type ToolPages = { primary_key: number; tool_pages: number; words: Record<string, PageWord> };
 

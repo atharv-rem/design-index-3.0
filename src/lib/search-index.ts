@@ -2,7 +2,7 @@ import { changeMark, claimOnce, expireCached, getCachedJson, runInBackground, se
 import { logWarn, timed } from "@/lib/logger";
 import { createRefreshingStore, type Head } from "@/lib/refreshing-store";
 import type { IndexTool } from "@/lib/search-engine";
-import { addPages, groupByWords, mapLimit, pack, unpack, type ToolPages } from "@/lib/search-index-parts";
+import { SEARCH_INDEX_CACHE_KEY, addPages, groupByWords, mapLimit, pack, unpack, type ToolPages } from "@/lib/search-index-parts";
 import { supabase } from "@/lib/supabase";
 
 // Every tool's search columns (design_index) with its page data (keyword_page_index). The search ranks
@@ -17,7 +17,6 @@ import { supabase } from "@/lib/supabase";
 //
 // An edit does not delete the cached index: the database webhook only changes the mark in CHANGED_KEY. The next
 // search still answers from the old index, and the new one is built after its response (refreshing-store.ts).
-const SEARCH_INDEX_CACHE_KEY = "design-index:search:index:v2";   // v2: compressed chunks
 const CHANGED_KEY = "design-index:search:index:changed";
 const REFRESH_KEY = "design-index:search:index:refresh";
 const CACHE_TTL_SECONDS = 24 * 60 * 60;   // how long an old index can still be used while a new one is built

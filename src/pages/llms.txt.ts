@@ -35,6 +35,7 @@ const sections: Section[] = [
     title: "Agent Resources",
     links: [
       { title: "Search API", href: "/api/search?q=minimal portfolio", description: "GET with a plain-language query in `q`; returns ranked tools as JSON" },
+      { title: "MCP server", href: "https://mcp.designindex.xyz/mcp", description: "Remote MCP server (Streamable HTTP, no sign-in) with the tools `search_design_tools` and `get_design_tool`" },
       { title: "Agent Skill", href: "/SKILL.md", description: "design-search skill instructions" },
       { title: "Markdown pages", href: "/index.md", description: "Add `.md` to any page URL, or send `Accept: text/markdown`, to get the page as markdown" },
       { title: "Sitemap", href: "/sitemap-index.xml" },
@@ -63,7 +64,7 @@ export const GET: APIRoute = () => {
       lines.push(section.description, "");
     }
     for (const link of section.links) {
-      const href = encodeURI(`${SITE}${link.href}`);
+      const href = encodeURI(link.href.startsWith("https://") ? link.href : `${SITE}${link.href}`);
       lines.push(`- [${link.title}](${href})${link.description ? `: ${link.description}` : ""}`);
     }
     lines.push("");

@@ -1,0 +1,6 @@
+*
+!Dockerfile
+!dist/
+!dist/index.mjs
+!dist/refresh.mjs
+!dist/off-switch.mjs

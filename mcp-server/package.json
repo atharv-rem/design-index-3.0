@@ -1,0 +1,24 @@
+{
+  "name": "design-index-mcp",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/**/*.test.ts\"",
+    "check": "tsc",
+    "build": "esbuild src/index.ts src/refresh.ts src/off-switch.ts --bundle --platform=node --target=node24 --format=esm --minify-syntax --outdir=dist --out-extension:.js=.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "refresh:local": "npm run build && node --env-file=../.env --env-file=local.env dist/refresh.mjs",
+    "start:local": "npm run build && node --env-file=local.env dist/index.mjs"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.13",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "hono": "^5.0.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}

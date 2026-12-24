@@ -64,6 +64,7 @@ export const QUERY_ALIASES: [RegExp, (match: string, ...groups: string[]) => str
   [/\bsocial[\s_-]*medias?\b/gi, () => "social"],
   [/\bcalender\b/gi, () => "calendar"],
   [/\blibary\b/gi, () => "library"],
+  [/\bpal(?:lete|lette|ete|let)(s?)\b/gi, (_, end) => `palette${end}`],
   [/\bdistorsion\b/gi, () => "distortion"],
 ];
 export const applyQueryAliases = (text: string) =>

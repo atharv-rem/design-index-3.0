@@ -62,6 +62,7 @@ export const GET: APIRoute = async ({ url, locals }) => {
     }
 
     const keywords = (url.searchParams.get("keywords") || "")
+      .slice(0, 1000)
       .split(",")
       .map((k) => k.trim().toLowerCase())
       .filter(Boolean);
