@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "design-index",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Find hand-picked icons, fonts, colour tools, mockups, illustrations and UI components, or alternatives to a tool you know.",
   "author": { "name": "Atharv Remeshan", "url": "https://designindex.xyz" },
   "homepage": "https://designindex.xyz",
@@ -13,7 +13,7 @@
       "interface": {
         "displayName": "Design Index",
         "shortDescription": "Find icons, fonts, UI & more",
-        "longDescription": "Design Index is a hand-picked directory of design resources: icon sets, fonts, colour tools, mockups, illustrations, UI component libraries, design inspiration, design tools and agent skills for design work.\n\nDescribe what you need in plain words, or ask for alternatives to a tool you know. You get the best matches, each with a short description, a link to its website and its pricing when known. You can also ask for the full write-up of any result.\n\nIt is free and read-only, and needs no account or sign-in.",
+        "longDescription": "Design Index is a hand-picked directory of design resources: icon sets, fonts, colour tools, mockups, illustrations, UI component libraries, design inspiration, design tools and agent skills for design work.\n\nDescribe what you need in plain words, or ask for alternatives to a tool you know. You get the best matches, each with a short description and a link to its website. You can also ask for the full write-up of any result.\n\nIt is read-only and needs no account or sign-in.",
         "developerName": "Atharv Remeshan",
         "category": "Creativity",
         "capabilities": [],
