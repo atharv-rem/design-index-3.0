@@ -14,5 +14,6 @@ the and for with from your you our this that are was all new to of in on at by a
 export const BLOCK_WORDS = `blog faq login signin signup register contact about help support account
 career careers cookie search changelog`.split(/\s+/);
 
-// Stoplist words the search keeps anyway: social media icons/illustrations; mcp is typed for MCP tools (MCPcn).
-export const QUERY_KEEP = ["social", "mcp"];
+// Stoplist words the search keeps anyway: social media icons/illustrations; mcp is typed for MCP tools (MCPcn);
+// app: "app mockup", "app screens", "app icon" need it.
+export const QUERY_KEEP = ["social", "mcp", "app"];

@@ -170,3 +170,57 @@ test("tabs: weak-only matches go to Similar; a category listing and a named tool
   assert.equal(isRelevant({ ...base, matchedKeywordsCount: 2, matched: ["x", "y"] }), true);
   assert.equal(isRelevant({ ...base, matchedKeywordsCount: 1, matched: ["x", "y"], weakMatches: ["y"] }), false);
 });
+
+// ---- ranking fixes from the end-to-end search test (design-index-scraper, 2026-12) ----
+
+const filler = (n: number, word: string) =>
+  Array.from({ length: n }, (_, i) => tool(100 + i, `Filler ${i}`, "ui", { size: 1, words: { [word]: [1, `https://f${i}.com/x`] } }));
+
+test("a name word most tools have is not a name hit: 'mobile design' finds Mobbin, not 'Recent design'", () => {
+  const r = rankTools([
+    ...filler(30, "design"),
+    tool(1, "Recent design", "design_inspiration", { size: 2, words: { mobile: 1, design: 1 } }),
+    tool(2, "Mobbin", "design_inspiration", { size: 40, words: { mobile: 30, design: 30 } }),
+  ], ["mobile", "design"]);
+  assert.equal(r[0].tool_name, "Mobbin");
+  // with few tools the share means nothing: the name still counts
+  const small = rankTools([
+    tool(1, "Recent design", "design_inspiration", { size: 2, words: { mobile: 1, design: 1 } }),
+    tool(2, "Mobbin", "design_inspiration", { size: 2, words: { mobile: 1, design: 1 } }),
+  ], ["mobile", "design"]);
+  assert.equal(small[0].tool_name, "Recent design");
+});
+
+test("the category word the query names is not a name hit", () => {
+  const r = rankTools([
+    tool(1, "Icon Kit", "icon", { size: 10, words: { icon: 10, arrow: 5 } }),
+    tool(2, "Arrow", "icon", { size: 10, words: { icon: 10, arrow: 5 } }),
+  ], ["icon", "arrow"], { categories: new Set(["icon"]) });
+  // "arrow" is a name hit for tool 2; "icon" (the named category) is not one for tool 1
+  assert.deepEqual(order(r), [2, 1]);
+});
+
+test("outside the named category, page count alone is not strong: 'contrast checker' finds the colour tool", () => {
+  const big = tool(3, "Creattie", "illustration", { size: 7000, words: { contrast: 18, checker: 21 } });
+  const colorable = tool(4, "Colorable", "colour", { site: "https://t4.com/", size: 3, words: { contrast: [2, "https://t4.com/", true] } });
+  const r = searchQuery([...filler(25, "x"), big, colorable], "contrast checker");
+  assert.deepEqual(r.categories, ["colour"]);
+  assert.equal(r.results[0].tool_name, "Colorable");
+  assert.deepEqual([...r.results.find((x) => x.primary_key === 3)!.weak].sort(), ["checker", "contrast"]);
+  // with no category named, 21 pages are still strong
+  assert.equal(rankTools([big], ["checker"])[0].match_count, 1);
+});
+
+test("a tool about every query word ranks with the named category", () => {
+  const tools = [
+    tool(1, "Mockup kit", "mockup", { size: 100, words: { mockup: 100, phone: 3 } }),
+    // a UI tool whose homepage is about both words
+    tool(2, "Framer kit", "ui", { site: "https://t2.com/", size: 50, words: { mockup: [5, "https://t2.com/", true], phone: [9, "https://t2.com/", true] } }),
+    tool(3, "Other UI", "ui", { size: 50, words: { mockup: 40, phone: 40 } }),
+  ];
+  const r = rankTools(tools, ["mockup", "phone"], { categories: new Set(["mockup"]) });
+  // tool 2 ties the mockup kit on category and strong words (relevance decides), ahead of the other UI tool
+  assert.equal(order(r).at(-1), 3);
+  // with no category named, the rule is off: tool 2 falls behind the other UI tool on relevance
+  assert.deepEqual(order(rankTools(tools, ["mockup", "phone"])), [1, 3, 2]);
+});

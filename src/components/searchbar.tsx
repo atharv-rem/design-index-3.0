@@ -264,8 +264,8 @@ export default function SearchBar({ sponsors: allSponsors = [] }: { sponsors?: S
 
   
   const renderSearchBarCard = () => (
-    <div className="w-full text-left flex flex-col justify-start pointer-events-auto rounded-[12px] h-auto overflow-hidden">
-      <div className="border-[1px] border-[#ededed] dark:border-white/10 rounded-[12px] relative w-full flex flex-row items-start justify-start overflow-hidden h-[60px] pl-4 pr-20 pt-[11px] pb-[11px] bg-white dark:bg-[#141414] z-10">
+    <div className="w-full text-left flex flex-col justify-start pointer-events-auto rounded-lg h-auto overflow-hidden">
+      <div className="border-[1px] border-[#ededed] dark:border-white/10 rounded-lg relative w-full flex flex-row items-start justify-start overflow-hidden h-[60px] pl-4 pr-20 pt-[11px] pb-[11px] bg-white dark:bg-[#141414] z-10">
         <textarea
           ref={inputRef}
           inputMode="text"
@@ -491,7 +491,7 @@ export default function SearchBar({ sponsors: allSponsors = [] }: { sponsors?: S
               {Array.from({ length: 6 }).map((_, i) => (
                 <div
                   key={i}
-                  className="flex flex-col overflow-hidden rounded-xl bg-white dark:bg-[#141416] shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/5 dark:ring-white/10"
+                  className="flex flex-col overflow-hidden rounded-md sm:rounded-xl bg-white dark:bg-[#141416] shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/5 dark:ring-white/10"
                 >
                   <div
                     className="skeleton-shimmer aspect-video w-full"
@@ -604,7 +604,7 @@ export default function SearchBar({ sponsors: allSponsors = [] }: { sponsors?: S
                           ? { target: "_blank", rel: "noopener noreferrer", title: deepLink.url }
                           : { "data-cuelume-navigate": true })}
                       data-cuelume-emphasis="subtle"
-                      className="group relative flex flex-col overflow-hidden rounded-xl bg-white dark:bg-[#141416] shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/5 transition duration-200 hover:-translate-y-1 hover:shadow-[0_8px_24px_-12px_rgb(0_0_0/0.1)] dark:shadow-[0_4px_14px_rgb(0_0_0/0.8),0_14px_36px_-8px_rgb(0_0_0/0.9),inset_0_1px_0_rgb(255_255_255/0.06)] dark:ring-white/10 dark:hover:shadow-[0_6px_18px_rgb(0_0_0/0.85),0_22px_48px_-8px_rgb(0_0_0/1),inset_0_1px_0_rgb(255_255_255/0.08)]"
+                      className="group relative flex flex-col overflow-hidden rounded-md sm:rounded-xl bg-white dark:bg-[#141416] shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/5 transition duration-200 hover:-translate-y-1 hover:shadow-[0_8px_24px_-12px_rgb(0_0_0/0.1)] dark:shadow-[0_4px_14px_rgb(0_0_0/0.8),0_14px_36px_-8px_rgb(0_0_0/0.9),inset_0_1px_0_rgb(255_255_255/0.06)] dark:ring-white/10 dark:hover:shadow-[0_6px_18px_rgb(0_0_0/0.85),0_22px_48px_-8px_rgb(0_0_0/1),inset_0_1px_0_rgb(255_255_255/0.08)]"
                     >
                       {isSponsor && (
                         <span className="absolute left-2.5 top-2.5 z-10 rounded-md bg-[var(--app-bg)]/80 px-2 py-0.5 font-google text-[10px] font-semibold uppercase tracking-[0.1em] theme-text-primary backdrop-blur">

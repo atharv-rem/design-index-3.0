@@ -35,7 +35,7 @@ test("search forms match the scraper's (checkboxes, entries, glass, status)", ()
 
 test("QUERY_STOP is the same list as the scraper's patches/search-fixes.ts", () => {
   const patch = (
-    "a above add all also amp an and any anything app application apps april are as at august author " +
+    "a above add all also amp an and any anything application apps april are as at august author " +
     "authors be best blogs build building but by can categorie categories category chapter co com " +
     "component cookies could create creating december did do doc docs doe does en etc explore february " +
     "feed find finding for from generic get getting good guide guides had has have here home how htm " +
@@ -85,5 +85,6 @@ test("social and mcp are kept; social media becomes social; block words stay", (
 
 test("a query of only general words has nothing to search", () => {
   assert.deepEqual(extractKeywords("best tools"), []);
-  assert.deepEqual(extractKeywords("the best website for my app"), []);
+  assert.deepEqual(extractKeywords("the best website for me"), []);
+  assert.deepEqual(extractKeywords("the best website for my app"), ["app"]);   // app is kept: "app mockup", "app screens"
 });

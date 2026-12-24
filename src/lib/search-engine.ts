@@ -10,7 +10,9 @@
 //      but does not count here (a UI library with "icon" on 3 of 5,000 pages does not match "icon"),
 //   4. among tools matching fewer words than the best: the category of the tools that matched the most
 //      ("saas template": the full matches are UI kits, so UI tools with "template" come before others),
-//   5. tools whose name has the query's words ("react" -> React Bits),
+//   5. tools whose name has the query's words ("react" -> React Bits); a word most tools have ("design")
+//      or the category word the query names ("contrast checker" -> not "Contrast" tools of other kinds)
+//      does not count,
 //   6. relevance (BM25 over the matched words and their page counts),
 //   7. primary key, so ties always come back in the same order.
 import { applyQueryAliases, extractKeywords, QUERY_STOP, stripS, toSearchForms } from "./search-keywords.ts";
@@ -121,8 +123,15 @@ export const B = 0.5;
 export const CORE_PAGES = 10;
 // A word on at least MIN_PAGES pages, or on MIN_SHARE of the site's pages, is a strong match. (The
 // scraper uses 20 pages; 10 keeps Originkit's 10 carousel pages, of 739, a "carousel" match.)
+// When the query names a category, a tool outside it needs MIN_SHARE (or a core word): 21 "checker" pages
+// of a 7,000-page illustration catalogue are not a contrast checker.
 export const MIN_PAGES = 10;
 export const MIN_SHARE = 0.02;
+// A word of the tool's name counts as a name hit only if fewer than this share of the tools have it
+// ("design" is on most tools, so "Recent design" does not win "mobile design"). Below NAME_HIT_MIN_TOOLS
+// tools the share means nothing, and every name word counts.
+export const NAME_HIT_MAX_SHARE = 0.25;
+export const NAME_HIT_MIN_TOOLS = 20;
 
 const bare = (u: string) => String(u ?? "").toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
 const homeAddresses = (website: string) => {
@@ -154,6 +163,7 @@ export function rankTools(
     if (!matched.length && !isPinned && !listCategory) continue;
     const names = p.names.get(t.primary_key)!;
     const inCategory = categories.has(t.category);
+    const outside = categories.size > 0 && !inCategory;
     const data = t.pages;
     // tools without page data count as average size, so missing data never pushes them down
     const norm = K1 * (1 - B + B * (data ? data.size : p.avgSize) / p.avgSize);
@@ -163,12 +173,12 @@ export function rankTools(
       const row = data?.words[w];
       // On a tool with page data, a keyword without a page row was typed by hand: a core word.
       const core = Boolean(data) && (!row || row[2] === 1 || names.has(w));
-      const strong = !data || inCategory || core || row![0] >= MIN_PAGES || row![0] / data.size >= MIN_SHARE;
+      const strong = !data || inCategory || core || (!outside && row![0] >= MIN_PAGES) || row![0] / data.size >= MIN_SHARE;
       // Tools without page data: every word counts as 1 page.
       const n = data ? Math.max(row?.[0] ?? 0, core ? CORE_PAGES : 0) : 1;
       const score = rarity(w) * (n * (K1 + 1)) / (n + norm);
       const url = row && !home.has(bare(row[1])) ? row[1] : null;
-      return { word: w, strong, score, url, own: names.has(w) };
+      return { word: w, strong, core, score, url, own: names.has(w) };
     });
 
     // The deep link: the strongest matched word whose best page is not the homepage. Words of the tool's
@@ -181,9 +191,12 @@ export function rankTools(
       weak: words.filter((x) => !x.strong).map((x) => x.word),
       matchCount: words.filter((x) => x.strong).length,
       pinned: isPinned ? 1 : 0,
-      inCategory: inCategory ? 1 : 0,
+      // a tool about every query word (all core: homepage or typed by hand) ranks with the named category
+      inCategory: inCategory || (outside && keywords.length > 0 && words.length === keywords.length && words.every((x) => x.core)) ? 1 : 0,
       affinity: 0,
-      nameHits: keywords.filter((w) => names.has(w)).length,
+      nameHits: keywords.filter((w) => names.has(w)
+        && (searched.length < NAME_HIT_MIN_TOOLS || df.get(w)! / searched.length < NAME_HIT_MAX_SHARE)
+        && !categories.has(CATEGORY_WORDS[w] ?? CATEGORY_WORDS[stripS(w)])).length,
       relevance: words.reduce((sum, x) => sum + x.score, 0),
       matchedPage: linked ? { word: linked.word, url: linked.url! } : null,
     });
@@ -262,7 +275,7 @@ export function mainKeywords(tool: IndexTool, n = 12) {
 // Category words in a query. "command palette" is a UI part, not a colour palette.
 const CATEGORY_WORDS: Record<string, string> = {
   icon: "icon", mockup: "mockup", font: "font", typeface: "font", typography: "font", illustration: "illustration",
-  color: "colour", colour: "colour", palette: "colour", swatch: "colour",
+  color: "colour", colour: "colour", palette: "colour", swatch: "colour", contrast: "colour",
   ui: "ui", component: "ui", inspiration: "design_inspiration",
   // people looking for real sites to learn from: "portfolio websites examples", "onboarding screens"
   example: "design_inspiration", website: "design_inspiration", showcase: "design_inspiration", screen: "design_inspiration",

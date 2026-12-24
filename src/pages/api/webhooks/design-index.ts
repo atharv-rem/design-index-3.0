@@ -9,7 +9,7 @@ import {
 import { logError, logWarn, note } from "@/lib/logger";
 import { ARTICLES_CACHE_TAG, RECENT_TOOLS_TAG, categoryTag, purgePageTags, toolTag } from "@/lib/page-cache";
 import { RECENT_TOOLS_CACHE_KEY } from "@/lib/recent-tools";
-import { SEARCH_INDEX_CACHE_KEY } from "@/lib/search-index";
+import { markSearchIndexChanged } from "@/lib/search-index";
 
 export const prerender = false;
 
@@ -53,8 +53,7 @@ const cardChanged = (before: ToolRow, after: ToolRow) =>
 
 /** Works out the minimal Redis keys and page tags a row change makes stale. */
 const getStale = ({ type, record, old_record }: WebhookPayload) => {
-  // Any change can touch a tool's name, website, category or keywords, which the search reads.
-  const keys = new Set<string>([SEARCH_INDEX_CACHE_KEY]);
+  const keys = new Set<string>();
   const tags = new Set<string>();
 
   for (const row of [record, old_record]) {
@@ -125,6 +124,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const { keys, tags } = getStale(payload);
 
   log.set({ change: { cacheEntries: keys.map(describeCacheKey), pageTags: tags } });
+
+  // Any change can touch a tool's name, website, category or keywords, which the search reads. The search index
+  // is not deleted: searches use the old one until the new one is ready.
+  try {
+    await markSearchIndexChanged();
+  } catch (error) {
+    logError("Could not mark the search index as out of date.", error);
+
+    return Response.json({ error: "Failed to purge cache." }, { status: 502 });
+  }
 
   if (!keys.length) {
     return Response.json({ deleted: 0, keys, tags });

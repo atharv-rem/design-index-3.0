@@ -79,7 +79,7 @@ export const BrowserMockupCard = forwardRef<
       >
         <div
           className={cn(
-            "flex shrink-0 items-center gap-2 rounded-t-[calc(0.75rem-1px)] border-b px-2.5 py-1",
+            "flex shrink-0 items-center gap-2 rounded-t-[calc(var(--radius-xl)-1px)] border-b px-2.5 py-1",
             styles.chrome,
           )}
         >
@@ -103,7 +103,7 @@ export const BrowserMockupCard = forwardRef<
         </div>
         <div
           className={cn(
-            "relative h-96 w-full overflow-hidden rounded-b-[calc(0.75rem-1px)]",
+            "relative h-96 w-full overflow-hidden rounded-b-[calc(var(--radius-xl)-1px)]",
             styles.content,
             contentClassName,
           )}

@@ -88,10 +88,10 @@ function HomeSidebarContent({ heartIconSrc }: { heartIconSrc?: string }) {
           {...mobileMotion}
           transition={{ type: "spring", stiffness: 180, damping: 24, mass: 0.95 }}
         >
-          <div className="flex items-center gap-2">
+          <div className="-ml-[3px] flex items-center gap-1.5">
             <img src="/logo_light.svg" alt="" aria-hidden="true" className="size-6 rounded-md dark:hidden" />
             <img src="/logo_dark.svg" alt="" aria-hidden="true" className="hidden size-6 rounded-md dark:block" />
-            <p className="font-(family-name:--font-gatuzo-local) text-base font-semibold leading-none theme-text-primary">design index</p>
+            <p className="translate-y-px font-(family-name:--font-gatuzo-local) text-base font-semibold leading-none theme-text-primary">design index</p>
             <button
               type="button"
               aria-label="Close sidebar"
