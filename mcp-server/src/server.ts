@@ -93,7 +93,7 @@ function createServer(data: McpData): McpServer {
         limit: z.number().int().min(1).max(MAX_LIMIT).default(DEFAULT_LIMIT).describe("The most results to return."),
       }),
       outputSchema: searchOutput,
-      annotations: READ_ONLY,
+      annotations: { title: "Search design tools", ...READ_ONLY },
     },
     async ({ query, category, limit }) => {
       try {
@@ -135,7 +135,7 @@ function createServer(data: McpData): McpServer {
       description: "Get the full write-up of one tool in Design Index: what it offers, its pricing and its website. Takes the id of a search result.",
       inputSchema: z.object({ id: z.number().int().positive().describe("The id of a search result.") }),
       outputSchema: toolOutput,
-      annotations: READ_ONLY,
+      annotations: { title: "Get a design tool", ...READ_ONLY },
     },
     async ({ id }) => {
       try {
