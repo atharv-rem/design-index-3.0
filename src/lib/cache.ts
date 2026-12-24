@@ -28,6 +28,10 @@ export const describeCacheKey = (key: string): string => {
   if (key.startsWith(CATEGORY_KEY_PREFIX)) return `the ${key.slice(CATEGORY_KEY_PREFIX.length)} category list`;
   if (key.startsWith("design-index:sponsors:")) return "the sponsor list";
   if (key === "design-index:vercel:stats") return "the visitor stats";
+  // Same key as SEARCH_INDEX_CACHE_KEY in search-index.ts (the list of chunks, then each chunk).
+  if (key === "design-index:search:index:v2") return "the search index";
+  if (key === "design-index:search:index:changed") return "the search change mark";
+  if (key.startsWith("design-index:search:index:")) return `search index part ${key.split(":").pop()}`;
   return key;
 };
 
@@ -65,27 +69,74 @@ export const getCachedJson = async <T>(key: string): Promise<T | null> => {
   }
 };
 
-export const setCachedJson = async <T>(key: string, value: T, ttlSeconds = CACHE_TTL_SECONDS): Promise<void> => {
+// Returns whether the value was saved.
+export const setCachedJson = async <T>(key: string, value: T, ttlSeconds = CACHE_TTL_SECONDS): Promise<boolean> => {
+  if (!redisClient) {
+    return false;
+  }
+
+  try {
+    await redisClient.set(key, value, { ex: ttlSeconds });
+    return true;
+  } catch (error) {
+    // Cache failures should not block API responses.
+    logCacheError("save", describeCacheKey(key), error);
+    return false;
+  }
+};
+
+// Keeps the function alive until the work finishes, without delaying the response.
+export const runInBackground = (work: Promise<unknown>): void => {
+  try {
+    waitUntil(work);
+  } catch {
+    // No request context (e.g. local dev): the work still runs, just unawaited.
+  }
+};
+
+export const setCachedJsonInBackground = <T>(key: string, value: T, ttlSeconds = CACHE_TTL_SECONDS): void =>
+  runInBackground(setCachedJson(key, value, ttlSeconds));
+
+// Gives a key a new random value, so that copies built before now can be told apart. Throws when it fails.
+export const changeMark = async (key: string, ttlSeconds: number): Promise<void> => {
   if (!redisClient) {
     return;
   }
 
   try {
-    await redisClient.set(key, value, { ex: ttlSeconds });
+    await timed("cache", describeCacheKey(key), () => redisClient.set(key, crypto.randomUUID(), { ex: ttlSeconds }));
   } catch (error) {
-    // Cache failures should not block API responses.
     logCacheError("save", describeCacheKey(key), error);
+    throw error;
   }
 };
 
-// Keeps the function alive until the Redis write finishes, without delaying the response.
-export const setCachedJsonInBackground = <T>(key: string, value: T, ttlSeconds = CACHE_TTL_SECONDS): void => {
-  const write = setCachedJson(key, value, ttlSeconds);
+// True for the first caller only, until `ttlSeconds` have passed. False when Redis is missing or failed.
+export const claimOnce = async (key: string, ttlSeconds: number): Promise<boolean> => {
+  if (!redisClient) {
+    return false;
+  }
 
   try {
-    waitUntil(write);
-  } catch {
-    // No request context (e.g. local dev): the write still runs, just unawaited.
+    return (await redisClient.set(key, 1, { nx: true, ex: ttlSeconds })) === "OK";
+  } catch (error) {
+    logCacheError("save", describeCacheKey(key), error);
+    return false;
+  }
+};
+
+// Makes keys expire in `ttlSeconds`, for readers that may still be using them.
+export const expireCached = async (keys: string[], ttlSeconds: number): Promise<void> => {
+  if (!redisClient || !keys.length) {
+    return;
+  }
+
+  try {
+    const pipeline = redisClient.pipeline();
+    keys.forEach((key) => pipeline.expire(key, ttlSeconds));
+    await pipeline.exec();
+  } catch (error) {
+    logCacheError("clear", `${keys.length} old cached entries`, error);
   }
 };
 

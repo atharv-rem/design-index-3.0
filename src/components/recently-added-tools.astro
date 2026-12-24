@@ -22,7 +22,7 @@ const tools = (await getRecentTools()).map((row) => ({
 					<a
 						href={tool.href}
 						data-astro-prefetch
-						class="group flex w-full flex-col overflow-hidden rounded-xl border border-black/10 bg-white transition duration-200 hover:-translate-y-1 dark:border-white/10 dark:bg-[#18181b]"
+						class="group flex w-full flex-col overflow-hidden rounded-md md:rounded-xl border border-black/10 bg-white transition duration-200 hover:-translate-y-1 dark:border-white/10 dark:bg-[#18181b]"
 					>
 						{tool.image && (
 							<img

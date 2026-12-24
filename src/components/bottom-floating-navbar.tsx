@@ -18,10 +18,10 @@ type BottomFloatingNavbarProps = {
 const STORAGE_KEY = "design-index-theme"
 
 const shellClassName =
-  "font-google fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-40 flex w-auto max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-1.5 rounded-[24px] [corner-shape:squircle] border border-[var(--app-border-strong)] bg-white p-1.5 shadow-[0_8px_30px_rgb(0_0_0/0.12),0_1px_3px_rgb(0_0_0/0.1)] dark:bg-[#1f1f23] dark:shadow-[0_8px_30px_rgb(0_0_0/0.7),0_2px_6px_rgb(0_0_0/0.6),inset_0_1px_0_rgb(255_255_255/0.08)]"
+  "font-google fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-40 flex w-auto max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-1.5 rounded-4xl [corner-shape:squircle] border border-[var(--app-border-strong)] bg-white p-1.5 shadow-[0_8px_30px_rgb(0_0_0/0.12),0_1px_3px_rgb(0_0_0/0.1)] dark:bg-[#1f1f23] dark:shadow-[0_8px_30px_rgb(0_0_0/0.7),0_2px_6px_rgb(0_0_0/0.6),inset_0_1px_0_rgb(255_255_255/0.08)]"
 
 const controlClassName =
-  "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[17px] [corner-shape:squircle] theme-nav-control transition-[background-color,transform] duration-150 active:scale-95"
+  "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl [corner-shape:squircle] theme-nav-control transition-[background-color,transform] duration-150 active:scale-95"
 
 export default function BottomFloatingNavbar({
   showSearch = false,
@@ -99,17 +99,17 @@ export default function BottomFloatingNavbar({
   if (!isMounted) {
     return (
       <div className={shellClassName}>
-        <Skeleton className="h-11 w-11 shrink-0 rounded-[17px] bg-[var(--app-surface-soft)]" />
+        <Skeleton className="h-11 w-11 shrink-0 rounded-xl bg-[var(--app-surface-soft)]" />
         {showSearch && (
-          <Skeleton className="h-11 w-11 shrink-0 rounded-[17px] bg-[var(--app-surface-soft)]" />
+          <Skeleton className="h-11 w-11 shrink-0 rounded-xl bg-[var(--app-surface-soft)]" />
         )}
         {hasVisitActions && (
           <>
-            <Skeleton className="h-11 w-[96px] shrink-0 rounded-[17px] bg-[var(--app-surface-soft)]" />
-            <Skeleton className="h-11 w-[104px] shrink-0 rounded-[17px] bg-[var(--app-surface-soft)]" />
+            <Skeleton className="h-11 w-[96px] shrink-0 rounded-xl bg-[var(--app-surface-soft)]" />
+            <Skeleton className="h-11 w-[104px] shrink-0 rounded-xl bg-[var(--app-surface-soft)]" />
           </>
         )}
-        <Skeleton className="h-11 w-11 shrink-0 rounded-[17px] bg-[var(--app-surface-soft)]" />
+        <Skeleton className="h-11 w-11 shrink-0 rounded-xl bg-[var(--app-surface-soft)]" />
       </div>
     )
   }
@@ -144,7 +144,7 @@ export default function BottomFloatingNavbar({
             data-cuelume-tap
             target="_blank"
             rel={visitSponsored ? "sponsored noopener noreferrer" : "noopener"}
-            className="group/visit flex h-11 shrink-0 items-center justify-center gap-2 rounded-[17px] [corner-shape:squircle] bg-[var(--app-text)] pr-3.5 pl-4.5 font-google text-[15px] font-medium text-[var(--app-bg)] transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-95"
+            className="group/visit flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl [corner-shape:squircle] bg-[var(--app-text)] pr-3.5 pl-4.5 font-google text-[15px] font-medium text-[var(--app-bg)] transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-95"
           >
             Visit
             <ArrowUpRight className="size-[18px] transition-transform duration-200 group-hover/visit:translate-x-0.5 group-hover/visit:-translate-y-0.5" />
@@ -154,7 +154,7 @@ export default function BottomFloatingNavbar({
             onClick={handleShare}
             data-cuelume-tap
             data-cuelume-emphasis="subtle"
-            className="flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[17px] [corner-shape:squircle] theme-nav-control px-4 font-google text-[15px] font-medium theme-text-primary transition-[background-color,transform] duration-150 active:scale-95"
+            className="flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl [corner-shape:squircle] theme-nav-control px-4 font-google text-[15px] font-medium theme-text-primary transition-[background-color,transform] duration-150 active:scale-95"
           >
             {copied ? <Check className="size-[18px]" /> : <Share2 className="size-[18px]" />}
             {copied ? "Copied" : "Share"}
