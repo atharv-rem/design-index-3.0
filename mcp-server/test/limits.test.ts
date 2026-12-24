@@ -52,6 +52,9 @@ test("the app limits /mcp, sends browsers elsewhere to the website, and refuses 
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
   }));
   assert.equal((await list("fake1, 9.9.9.9")).status, 200);
+  const challenge = await app(new Request("https://x/.well-known/openai-apps-challenge"));
+  assert.equal(challenge.status, 200);
+  assert.match(await challenge.text(), /^[\w-]{43}$/);   // the token alone, without a line break
   const refused = await list("fake2, 9.9.9.9");
   assert.equal(refused.status, 429);
   assert.ok(Number(refused.headers.get("Retry-After")) > 0);

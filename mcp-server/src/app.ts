@@ -4,6 +4,9 @@ import { createDesignIndexMcp, type McpData } from "./server.ts";
 
 const SITE = "https://designindex.xyz/";
 
+// Proves to OpenAI that this address is ours, for the ChatGPT plugin (chatgpt-plugin/). Public, not a secret. Keep it.
+const OPENAI_CHALLENGE = "RczzMx-nOFDMMz5jZ5J6ixJeXqCNsjZM-YBpIOqQ_AA";
+
 // Google adds the caller's real address at the end of X-Forwarded-For. Anything before it was sent by the caller and
 // can be made up. (Behind Cloudflare's proxy this would be Cloudflare's address: keep the DNS record "DNS only".)
 export const callerAddress = (headers: Headers) => headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
@@ -22,6 +25,9 @@ export function createApp(
 
     const { pathname } = new URL(request.url);
     const reading = request.method === "GET" || request.method === "HEAD";
+    if (pathname === "/.well-known/openai-apps-challenge" && reading) {
+      return new Response(request.method === "HEAD" ? null : OPENAI_CHALLENGE, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    }
     const wantsIcon = pathname === "/icon.png" && reading;
     if (!wantsIcon && !/^\/mcp\/?$/.test(pathname)) {
       return reading
