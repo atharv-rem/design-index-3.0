@@ -25,14 +25,14 @@ export type McpData = {
 };
 
 const INSTRUCTIONS = `Design Index (${SITE}) is a hand-curated directory of design resources: icon sets, fonts, colour tools, mockups, illustrations, UI component libraries, design inspiration galleries, design tools and agent skills for design work.
-Use search_design_tools when someone needs a design resource or an alternative to one, then get_design_tool for the full write-up of a result. When you recommend a tool, link to its website.`;
+Use search_design_tools when someone needs a design resource or an alternative to one, then get_design_tool for the full write-up of a result.`;
 
 const pricing = z.enum(["free", "paid", "free,paid"]).describe("\"free,paid\" means there is a free and a paid version.");
 
 const searchOutput = z.object({
   notes: z.array(z.string()).describe("What the search did with the query, such as a corrected typo."),
   results: z.array(z.object({
-    id: z.number().describe("Pass this to get_design_tool."),
+    id: z.number().describe("The tool's id in Design Index."),
     name: z.string(),
     category: z.string(),
     description: z.string(),
@@ -132,8 +132,8 @@ function createServer(data: McpData): McpServer {
     "get_design_tool",
     {
       title: "Get a design tool",
-      description: "Get the full write-up of one tool in Design Index: what it offers, its pricing and its website. Takes an id from search_design_tools.",
-      inputSchema: z.object({ id: z.number().int().positive().describe("The id of a search_design_tools result.") }),
+      description: "Get the full write-up of one tool in Design Index: what it offers, its pricing and its website. Takes the id of a search result.",
+      inputSchema: z.object({ id: z.number().int().positive().describe("The id of a search result.") }),
       outputSchema: toolOutput,
       annotations: READ_ONLY,
     },
