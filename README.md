@@ -7,10 +7,22 @@
 </p>
 
 <p align="center">
+  Now an official <a href="https://claude.ai/customize/plugins/id/56cd120c-780c-4467-ac97-a1d8e8d2398b%40anthropic-plugin-directory?via=directory">Claude plugin</a>.
+</p>
+
+<p align="center">
   <a href="https://designindex.xyz"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Visit%20the%20site.svg?variant=default&amp;logo=lu:Globe&amp;mode=dark" /><img alt="Visit the site" src="https://shieldcn.dev/badge/Visit%20the%20site.svg?variant=default&amp;logo=lu:Globe&amp;mode=light" /></picture></a>
   <a href="https://designindex.xyz/submit-tool"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Submit%20a%20tool.svg?variant=secondary&amp;logo=lu:Send&amp;mode=dark" /><img alt="Submit a tool" src="https://shieldcn.dev/badge/Submit%20a%20tool.svg?variant=secondary&amp;logo=lu:Send&amp;mode=light" /></picture></a>
   <a href="https://designindex.xyz/sponsor"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Sponsor.svg?variant=secondary&amp;logo=lu:Heart&amp;mode=dark" /><img alt="Sponsor" src="https://shieldcn.dev/badge/Sponsor.svg?variant=secondary&amp;logo=lu:Heart&amp;mode=light" /></picture></a>
   <a href="https://designindex.xyz/tools"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/dynamic/json.svg?url=https:%2F%2Fdesignindex.xyz%2Fapi%2Ftool_count&amp;query=count&amp;label=curated+tools&amp;logo=lu:LayoutGrid&amp;variant=secondary&amp;mode=dark" /><img alt="Number of curated tools" src="https://shieldcn.dev/badge/dynamic/json.svg?url=https:%2F%2Fdesignindex.xyz%2Fapi%2Ftool_count&amp;query=count&amp;label=curated+tools&amp;logo=lu:LayoutGrid&amp;variant=secondary&amp;mode=light" /></picture></a>
+</p>
+
+<p align="center">
+  <a href="https://claude.ai/customize/plugins/id/56cd120c-780c-4467-ac97-a1d8e8d2398b%40anthropic-plugin-directory?via=directory"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Claude%20plugin.svg?variant=secondary&amp;logo=claude&amp;mode=dark" /><img alt="Claude plugin" src="https://shieldcn.dev/badge/Claude%20plugin.svg?variant=secondary&amp;logo=claude&amp;mode=light" /></picture></a>
+  <a href="https://registry.modelcontextprotocol.io/?q=io.github.atharv-rem/design-index"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/MCP%20Registry.svg?variant=secondary&amp;logo=modelcontextprotocol&amp;mode=dark" /><img alt="MCP Registry" src="https://shieldcn.dev/badge/MCP%20Registry.svg?variant=secondary&amp;logo=modelcontextprotocol&amp;mode=light" /></picture></a>
+  <a href="https://github.com/atharv-rem/design-index-plugin"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Gemini%20CLI%20extension.svg?variant=secondary&amp;logo=googlegemini&amp;mode=dark" /><img alt="Gemini CLI extension" src="https://shieldcn.dev/badge/Gemini%20CLI%20extension.svg?variant=secondary&amp;logo=googlegemini&amp;mode=light" /></picture></a>
+  <a href="https://glama.ai/mcp/connectors/io.github.atharv-rem/design-index"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Glama.svg?variant=secondary&amp;logo=modelcontextprotocol&amp;mode=dark" /><img alt="Glama" src="https://shieldcn.dev/badge/Glama.svg?variant=secondary&amp;logo=modelcontextprotocol&amp;mode=light" /></picture></a>
+  <a href="https://cursor.directory/?q=design%20index"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Grok%20Build%20Directory.svg?variant=secondary&amp;logo=ri:RiGrokAiLine&amp;mode=dark" /><img alt="Grok Build Directory" src="https://shieldcn.dev/badge/Grok%20Build%20Directory.svg?variant=secondary&amp;logo=ri:RiGrokAiLine&amp;mode=light" /></picture></a>
 </p>
 
 ---
@@ -50,6 +62,8 @@ Not sure what to pick? Read the guides: [best alternatives to popular tools](htt
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/_.svg?variant=ghost&amp;logo=modelcontextprotocol&amp;height=24&amp;padX=0&amp;iconSize=22&amp;labelGap=0&amp;gap=0&amp;fontSize=1&amp;mode=dark" /><img align="absmiddle" alt="" src="https://shieldcn.dev/badge/_.svg?variant=ghost&amp;logo=modelcontextprotocol&amp;height=24&amp;padX=0&amp;iconSize=22&amp;labelGap=0&amp;gap=0&amp;fontSize=1&amp;mode=light" /></picture> MCP server
 
 Search Design Index from inside your AI assistant. It's free, read-only and needs no sign-in.
+
+Design Index is also an official [Claude plugin](https://claude.ai/customize/plugins/id/56cd120c-780c-4467-ac97-a1d8e8d2398b%40anthropic-plugin-directory?via=directory), which bundles this server with a skill that tells Claude when and how to search.
 
 ```text
 https://mcp.designindex.xyz/mcp
