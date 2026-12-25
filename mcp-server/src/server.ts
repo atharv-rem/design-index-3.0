@@ -3,6 +3,7 @@
 //
 // The SDK's handler keeps no sessions: every request gets a fresh server, so Cloud Run can stop and start ours at any
 // time. It answers clients of the 2026-07-28 spec and older ones from the same address.
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { searchQuery, type SearchOutcome } from "../../src/lib/search-engine.ts";
@@ -24,6 +25,8 @@ export type McpData = {
   onSearch?: (outcome: SearchOutcome) => void;
   onTool?: (id: number, tool: ToolDetail | undefined) => void;
   onError?: (message: string, error: unknown) => void;
+  /** The caller's mistake, not ours: a badly formed request, or a protocol version that does not exist. */
+  onRefused?: (message: string, error: unknown) => void;
 };
 
 const INSTRUCTIONS = `Design Index (${SITE}) is a hand-curated directory of design resources: icon sets, fonts, colour tools, mockups, illustrations, UI component libraries, design inspiration galleries, design tools and agent skills for design work.
@@ -71,7 +74,12 @@ const failure = (text: string) => ({ content: [{ type: "text" as const, text }],
 function createServer(data: McpData): McpServer {
   const server = new McpServer(
     { name: "design-index", title: "Design Index", version: "1.0.0", websiteUrl: SITE, icons: [ICON] },
-    { instructions: INSTRUCTIONS },
+    {
+      instructions: INSTRUCTIONS,
+      // The tools only change with a deploy. Without this the SDK says it will announce changes, and Claude then keeps a
+      // request open to wait for them, again and again, until Cloud Run cuts it off after 30 seconds.
+      capabilities: { tools: { listChanged: false } },
+    },
   );
 
   server.registerTool(
@@ -175,15 +183,30 @@ const CORS = {
 
 /** Answers any request to the MCP address. */
 export function createDesignIndexMcp(data: McpData): (request: Request) => Promise<Response> {
+  // The SDK reports refused requests and real failures the same way. The status of the answer tells them apart, so what
+  // it reports is kept until the answer is there.
+  const reports = new AsyncLocalStorage<{ errors: unknown[]; answered: boolean }>();
+  const failed = (error: unknown) => data.onError?.("The MCP server could not answer a request.", error);
   const handler = createMcpHandler(() => createServer(data), {
     maxRequestBodySize: MAX_BODY_BYTES,
-    onerror: (error) => data.onError?.("The MCP server could not answer a request.", error),
+    onerror: (error) => {
+      const report = reports.getStore();
+      if (report && !report.answered) report.errors.push(error);
+      else failed(error);
+    },
   });
 
   return async (request) => {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
 
-    const response = await handler.fetch(request);
+    const report = { errors: [] as unknown[], answered: false };
+    const response = await reports.run(report, () => handler.fetch(request));
+    report.answered = true;
+    const refused = response.status >= 400 && response.status < 500;
+    for (const error of report.errors) {
+      if (refused) data.onRefused?.("Refused a request that was not valid.", error);
+      else failed(error);
+    }
     const headers = new Headers(response.headers);
     for (const [name, value] of Object.entries(CORS)) headers.set(name, value);
     if (!headers.has("Cache-Control")) headers.set("Cache-Control", "no-store");

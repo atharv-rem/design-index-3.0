@@ -15,8 +15,9 @@ if (!location) throw new Error("SNAPSHOT_LOCATION is not set.");
 
 // One JSON object per line: Cloud Logging reads `severity` and `message`.
 const log = (message: string, fields: object = {}) => console.log(JSON.stringify({ severity: "INFO", message, ...fields }));
-const logError = (message: string, error: unknown) =>
-  console.error(JSON.stringify({ severity: "ERROR", message, error: error instanceof Error ? error.message : String(error) }));
+const logProblem = (severity: "WARNING" | "ERROR") => (message: string, error: unknown) =>
+  console.error(JSON.stringify({ severity, message, error: error instanceof Error ? error.message : String(error) }));
+const logError = logProblem("ERROR");
 
 const load = createSnapshotStore((known) => readStored(location, known), logError);
 const blocklist = process.env.BLOCKLIST_LOCATION;
@@ -28,6 +29,7 @@ const app = createApp(
     onSearch: ({ results }) => log("search", { matches: results.length }),
     onTool: (id, tool) => log("tool", { id, name: tool?.tool_name ?? null }),
     onError: logError,
+    onRefused: logProblem("WARNING"),
   },
   createRateLimiter(
     { perAddressPerMinute: 300, perMinute: 600, perDay: 20_000, refusalsBeforeBlock: 300, blockMinutes: 60 },

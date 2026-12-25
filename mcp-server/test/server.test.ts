@@ -123,6 +123,41 @@ test("a database failure is reported without its details; missing pricing does n
   assert.ok(!("pricing" in noPrices.structuredContent.results[0]));
 });
 
+const modern = (method: string, params: object, version = "2026-07-28") => [{
+  jsonrpc: "2.0", id: 1, method,
+  params: {
+    ...params,
+    _meta: {
+      "io.modelcontextprotocol/protocolVersion": version,
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientInfo": { name: "test", version: "1" },
+    },
+  },
+}, { "MCP-Protocol-Version": version, "Mcp-Method": method }] as const;
+
+test("waiting for changes to the tools ends at once: there are none", { timeout: 5000 }, async () => {
+  const { result } = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
+  assert.equal(result.capabilities.tools.listChanged, false);
+  const response = await post(...modern("subscriptions/listen", { notifications: { toolsListChanged: true } }));
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /"resultType":"complete"/);   // text() only returns when the server ends the answer
+});
+
+test("a request that is not valid is reported as refused, a failure of ours as an error", async () => {
+  const errors: string[] = [], refused: string[] = [];
+  const using = { ...data, onError: (m: string) => void errors.push(m), onRefused: (_: string, e: unknown) => void refused.push(String(e)) };
+  const [body, headers] = modern("tools/list", {}, "2025-06-18");
+  assert.equal((await post(body, headers, using)).status, 400);
+  const noType = await createDesignIndexMcp(using)(new Request("https://mcp.designindex.xyz/mcp", { method: "POST", body: "x" }));
+  assert.equal(noType.status, 415);
+  assert.equal(refused.length, 2);
+  assert.match(refused[0], /Unsupported protocol version: 2025-06-18/);
+  assert.equal(errors.length, 0);
+  await rpc("tools/call", { name: "get_design_tool", arguments: { id: 1 } }, { ...using, load: async () => { throw new Error("down"); } });
+  assert.equal(errors.length, 1);
+  assert.equal(refused.length, 2);
+});
+
 test("browsers on other sites may call it, and oversized requests are refused", async () => {
   const preflight = await createDesignIndexMcp(data)(new Request("https://mcp.designindex.xyz/mcp", { method: "OPTIONS" }));
   assert.equal(preflight.status, 204);
